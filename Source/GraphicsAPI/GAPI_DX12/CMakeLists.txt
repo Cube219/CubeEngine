@@ -42,6 +42,7 @@ set(PRIVATE_FILES
     Private/DX12ShaderCompiler.h
     Private/DX12Types.cpp
     Private/DX12Types.h
+    Private/DX12Utility.cpp
     Private/DX12Utility.h
     Private/GAPI_DX12.cpp
     Private/GAPI_DX12AccelerationStructure.cpp
