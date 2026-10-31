@@ -65,7 +65,7 @@ namespace cube
             DX12Device& mDevice;
 
             ComPtr<ID3D12StateObject> mStateObject;
-            ComPtr<ID3D12StateObjectProperties> mStateObjectProperties;
+            Uint64 mRayGenShaderId = 0;
 
             int mRayGenShaderTableOffset = -1;
             int mHitGroupShaderTableOffset = -1;
@@ -74,5 +74,9 @@ namespace cube
 
             Vector<SharedPtr<DX12APIObject>> mBoundObjects;
         };
+
+        void DX12CreateRayTracingStateObject(
+            FrameVector<D3D12_STATE_SUBOBJECT>& subobjects,
+            Uint32 MaxPayloadSize, Uint32 MaxAttributeSize, Uint32 MaxTraceRecursionDepth);
     } // namespace gapi
 } // namespace cube

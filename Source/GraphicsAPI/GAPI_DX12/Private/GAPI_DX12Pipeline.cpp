@@ -322,110 +322,34 @@ namespace cube
 
             const RayTracingPipelineInfo& pipelineInfo = createInfo.pipelineInfo;
 
-            FrameAllocationScope scope;
+            DX12Shader* dx12RayGenShader = dynamic_cast<DX12Shader*>(pipelineInfo.rayGenShader.get());
+            CHECK(dx12RayGenShader);
 
-            FrameVector<D3D12_STATE_SUBOBJECT> subobjects;
-
-            D3D12_GLOBAL_ROOT_SIGNATURE globalRootSignature;
-            globalRootSignature.pGlobalRootSignature = device.GetShaderParameterHelper().GetRootSignature();
-            subobjects.push_back({
-                .Type = D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_ROOT_SIGNATURE,
-                .pDesc = &globalRootSignature,
-            });
-
-            auto AddShader = [&](Shader* shader, FrameWindowsString& shaderName, D3D12_EXPORT_DESC& exportDesc, D3D12_DXIL_LIBRARY_DESC& libraryDesc)
+            FrameVector<ID3D12StateObject*> collectionStateObjects;
+            collectionStateObjects.push_back(dx12RayGenShader->GetRayTracingStateObject().Get());
+            for (const SharedPtr<Shader>& shader : pipelineInfo.hitGroupShaders)
             {
-                DX12Shader* dx12Shader = dynamic_cast<DX12Shader*>(shader);
+                DX12Shader* dx12Shader = dynamic_cast<DX12Shader*>(shader.get());
                 CHECK(dx12Shader);
-                shaderName = String_Convert<FrameWindowsString>(dx12Shader->GetReflection().name);
-                exportDesc.Name = shaderName.c_str();
-                exportDesc.ExportToRename = nullptr;
-                exportDesc.Flags = D3D12_EXPORT_FLAG_NONE;
-                libraryDesc.DXILLibrary.pShaderBytecode = dx12Shader->GetShaderByteCode().GetData();
-                libraryDesc.DXILLibrary.BytecodeLength = dx12Shader->GetShaderByteCode().GetSize();
-                libraryDesc.NumExports = 1;
-                libraryDesc.pExports = &exportDesc;
+                collectionStateObjects.push_back(dx12Shader->GetRayTracingStateObject().Get());
+                CUBE_DX12_BOUND_OBJECT(shader);
+            }
 
-                subobjects.push_back({
-                    .Type = D3D12_STATE_SUBOBJECT_TYPE_DXIL_LIBRARY,
-                    .pDesc = &libraryDesc,
-                });
+            FrameWindowsString rayGenExportName;
+            RayTracingPipelineStateObjectCreateInfo stateObjectCreateInfo = RayTracingPipelineStateObjectCreateInfo{
+                .collectionStateObjects = collectionStateObjects,
             };
+            CreateRayTracingStateObject(device, nullptr, &stateObjectCreateInfo,
+                pipelineInfo.maxPayloadSize, pipelineInfo.maxAttributeSize, pipelineInfo.maxRecursionDepth);
+            SET_DEBUG_NAME_FORMAT(mStateObject, "{0}_RTPSO", createInfo.debugName);
 
-            int currentShaderTableOffset = 0;
+            ComPtr<ID3D12StateObjectProperties> stateObjectProperties;
+            CHECK_HR(mStateObject->QueryInterface(IID_PPV_ARGS(&stateObjectProperties)));
+            mRayGenShaderId = reinterpret_cast<Uint64>(stateObjectProperties->GetShaderIdentifier(rayGenExportName.c_str()));
 
-            D3D12_EXPORT_DESC rayGenExportDesc;
-            D3D12_DXIL_LIBRARY_DESC rayGenLibraryDesc;
-            FrameWindowsString rayGenShaderName;
-            AddShader(pipelineInfo.rayGenShader.get(), rayGenShaderName, rayGenExportDesc, rayGenLibraryDesc);
-            mRayGenShaderTableOffset = 0;
-            currentShaderTableOffset = mRayGenShaderTableOffset + D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
             CUBE_DX12_BOUND_OBJECT(pipelineInfo.rayGenShader);
 
-            D3D12_EXPORT_DESC closestHitExportDesc;
-            D3D12_DXIL_LIBRARY_DESC closestHitLibraryDesc;
-            FrameWindowsString closestHitShaderName;
-            if (pipelineInfo.closestHitShader)
-            {
-                AddShader(pipelineInfo.closestHitShader.get(), closestHitShaderName, closestHitExportDesc, closestHitLibraryDesc);
-                CUBE_DX12_BOUND_OBJECT(pipelineInfo.closestHitShader);
-            }
-
-            D3D12_EXPORT_DESC missExportDesc;
-            D3D12_DXIL_LIBRARY_DESC missLibraryDesc;
-            FrameWindowsString missShaderName;
-            if (pipelineInfo.missShader)
-            {
-                AddShader(pipelineInfo.missShader.get(), missShaderName, missExportDesc, missLibraryDesc);
-                mMissShaderTableOffset = Align(currentShaderTableOffset, D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
-                currentShaderTableOffset = mMissShaderTableOffset + D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
-                CUBE_DX12_BOUND_OBJECT(pipelineInfo.missShader);
-            }
-
-            const bool existAnyHitShader = pipelineInfo.closestHitShader != nullptr;
-            D3D12_HIT_GROUP_DESC hitGroupDesc;
-            FrameWindowsString hitGroupExportName;
-            if (existAnyHitShader)
-            {
-                hitGroupExportName = Format<FrameWindowsString>(WINDOWS_T("{0}_HitGroup"), createInfo.debugName);
-                hitGroupDesc.HitGroupExport = hitGroupExportName.c_str();
-                hitGroupDesc.Type = D3D12_HIT_GROUP_TYPE_TRIANGLES;
-                hitGroupDesc.AnyHitShaderImport = NULL;
-                hitGroupDesc.ClosestHitShaderImport = pipelineInfo.closestHitShader ? closestHitShaderName.c_str() : NULL;
-                hitGroupDesc.IntersectionShaderImport = NULL;
-                mHitGroupShaderTableOffset = Align(currentShaderTableOffset, D3D12_RAYTRACING_SHADER_TABLE_BYTE_ALIGNMENT);
-                currentShaderTableOffset = mHitGroupShaderTableOffset + D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES;
-
-                subobjects.push_back({
-                    .Type = D3D12_STATE_SUBOBJECT_TYPE_HIT_GROUP,
-                    .pDesc = &hitGroupDesc,
-                });
-            }
-
-            D3D12_RAYTRACING_SHADER_CONFIG shaderConfig;
-            shaderConfig.MaxPayloadSizeInBytes = pipelineInfo.maxPayloadSize;
-            shaderConfig.MaxAttributeSizeInBytes = pipelineInfo.maxAttributeSize;
-            subobjects.push_back({
-                .Type = D3D12_STATE_SUBOBJECT_TYPE_RAYTRACING_SHADER_CONFIG,
-                .pDesc = &shaderConfig,
-            });
-
-            D3D12_RAYTRACING_PIPELINE_CONFIG pipelineConfig;
-            pipelineConfig.MaxTraceRecursionDepth = pipelineInfo.maxRecursionDepth;
-            subobjects.push_back({
-                .Type = D3D12_STATE_SUBOBJECT_TYPE_RAYTRACING_PIPELINE_CONFIG,
-                .pDesc = &pipelineConfig,
-            });
-
-            D3D12_STATE_OBJECT_DESC stateObjectDesc = {};
-            stateObjectDesc.Type = D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE;
-            stateObjectDesc.NumSubobjects = static_cast<UINT>(subobjects.size());
-            stateObjectDesc.pSubobjects = subobjects.data();
-
-            CHECK_HR(device.GetDevice()->CreateStateObject(&stateObjectDesc, IID_PPV_ARGS(&mStateObject)));
-            SET_DEBUG_NAME_FORMAT(mStateObject, "{0}_RTPSO", createInfo.debugName);
-            CHECK_HR(mStateObject->QueryInterface(IID_PPV_ARGS(&mStateObjectProperties)));
-
+#if 0
             D3D12_RESOURCE_DESC1 shaderTableBufferDesc = {
                 .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
                 .Alignment = 0,
@@ -464,13 +388,16 @@ namespace cube
                 }
             }
             mShaderTableAllocation.Unmap();
+#endif
         }
 
         DX12RayTracingPipeline::~DX12RayTracingPipeline()
         {
+#if 0
             mDevice.GetMemoryAllocator().Free(mShaderTableAllocation);
 
             mStateObjectProperties = nullptr;
+#endif
             mStateObject = nullptr;
         }
     } // namespace gapi
