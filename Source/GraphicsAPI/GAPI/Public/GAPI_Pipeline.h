@@ -188,9 +188,9 @@ namespace cube
         struct RayTracingPipelineInfo
         {
             SharedPtr<Shader> rayGenShader;
-            // TODO: Support multiple shaders.
-            SharedPtr<Shader> closestHitShader = nullptr;
-            SharedPtr<Shader> missShader = nullptr;
+            // TODO: Use raw pointer? These shaders are managed by shader table.
+            ArrayView<SharedPtr<Shader>> hitGroupShaders;
+            ArrayView<SharedPtr<Shader>> missShaders;
 
             Uint32 maxPayloadSize;
             Uint32 maxAttributeSize;

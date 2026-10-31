@@ -21,7 +21,7 @@ namespace cube
             Compute,
 
             RayGen,
-            ClosestHit,
+            HitGroup,
             Miss,
         };
 
@@ -75,9 +75,16 @@ namespace cube
                 BlobView code;
             };
             ArrayView<ShaderCodeInfo> shaderCodeInfos;
+            // Main entry point or closest hit shader entry point for hit group.
             AnsiStringView entryPoint;
+            // Any hit shader entry point for hit group.
+            AnsiStringView entryPoint2;
 
             ArrayView<PreprocessorDefine> preprocessorDefines;
+
+            Uint32 maxPayloadSize = 32;
+            Uint32 maxAttributeSize = 32;
+            Uint32 maxTraceRecursionSize = 1;
 
             bool withDebugSymbol;
             StringView debugName;
@@ -102,6 +109,7 @@ namespace cube
             const Vector<platform::FilePath>& GetDependencyFilePaths() const { return mDependencyFilePaths; }
 
             Uint64 GetContentHash() const { return mContentHash; }
+            Uint64 GetShaderId() const { return mShaderId; }
 
         protected:
             bool mCreated;
@@ -118,6 +126,8 @@ namespace cube
 
             // Content hash of the compiled shader. Populated by backends from compile result.
             Uint64 mContentHash = 0;
+
+            Uint64 mShaderId = 0;
         };
 
         struct ShaderCompileResult

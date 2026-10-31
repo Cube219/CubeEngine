@@ -21,15 +21,23 @@ namespace cube
         RayTracingDebugView() = default;
         ~RayTracingDebugView();
         
-        void Initialize(bool supportHWRT);
+        void Initialize(bool supportHWRT, bool supportRayTracingPipeline);
         void Shutdown();
 
         bool RenderDebugView(RGBuilder& builder, const Scene& scene, RGTextureHandle colorTexture);
 
     private:
-        bool mIsSupported;
+        bool RenderDebugViewRTPipeline(RGBuilder& builder, const Scene& scene, RGTextureHandle colorTexture);
+        bool RenderDebugViewInline(RGBuilder& builder, const Scene& scene, RGTextureHandle colorTexture);
 
-        SharedPtr<Shader> mRayTracingDebugViewShader;
-        ComputePipelineInfo mRayTracingDebugViewPipelineInfo;
+        bool mIsSupported;
+        bool mUseRayTracingPipeline;
+
+        SharedPtr<Shader> mRayTracingDebugViewRayGenShader;
+        SharedPtr<Shader> mRayTracingDebugViewClosestHitShader;
+        SharedPtr<Shader> mRayTracingDebugViewMissShader;
+
+        SharedPtr<Shader> mRayTracingDebugViewInlineShader;
+        ComputePipelineInfo mRayTracingDebugViewInlinePipelineInfo;
     };
 } // namespace cube

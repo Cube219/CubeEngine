@@ -32,7 +32,7 @@ namespace cube
         mRenderUtils.Initialize();
 
         mTextureViewer.Initialize(RenderSystem::GetNumGPUSync());
-        mRayTracingDebugView.Initialize(RenderSystem::GetGAPI().GetInfo().supportsHWRT);
+        mRayTracingDebugView.Initialize(RenderSystem::GetGAPI().GetInfo().supportsHWRT, RenderSystem::GetGAPI().GetInfo().supportRayTracingPipeline);
 
         LoadResources();
     }
