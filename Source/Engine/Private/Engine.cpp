@@ -10,6 +10,7 @@
 #include "Platform/Platform.h"
 #include "Platform/PlatformDebug.h"
 #include "Renderer/Renderer.h"
+#include "Scene/Scene.h"
 #include "Systems/CameraSystem.h"
 #include "Systems/ModelLoaderSystem.h"
 #include "Systems/StatsSystem.h"
@@ -36,6 +37,8 @@ namespace cube
     Uint64 Engine::mCurrentTime;
 
     Uint32 Engine::mLoopCount = 0;
+
+    UniquePtr<Scene> Engine::mScene;
 
     void Engine::Initialize(const EngineInitializeInfo& initInfo)
     {
@@ -141,6 +144,8 @@ namespace cube
     {
         CUBE_LOG(Info, Engine, "Shutdown CubeEngine.");
 
+        mScene = nullptr;
+
         CameraSystem::Shutdown();
         ModelLoaderSystem::Shutdown();
         StatsSystem::Shutdown();
@@ -168,9 +173,9 @@ namespace cube
         platform::Platform::Shutdown();
     }
 
-    void Engine::SetScene(SharedPtr<Scene> scene)
+    void Engine::SetScene(UniquePtr<Scene> scene)
     {
-        mRenderer->SetScene(scene);
+        mScene = std::move(scene);
     }
 
     void Engine::OnLoop()
@@ -186,6 +191,11 @@ namespace cube
         StatsSystem::OnLoop(deltaTimeSec);
 
         LoopImGUI();
+
+        if (mScene)
+        {
+            mScene->UpdateScene();
+        }
 
         mRenderer->RenderAndPresent();
 

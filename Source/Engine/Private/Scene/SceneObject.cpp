@@ -20,7 +20,6 @@ namespace cube
     {
         mTransformMatrix = transform;
         mIsTransformMatrixDirty = false;
-        mLastDirtyTransformRenderingFrame = Engine::GetRenderer()->GetCurrentRenderingFrame();
 
         MatrixUtility::DecomposeTransformation(mTransformMatrix, mPosition, mRotation, mScale);
 
@@ -47,20 +46,14 @@ namespace cube
         mIsTransformMatrixDirty = true;
     }
 
-    void SceneObject::UpdateDirtyTransform(Uint64 renderingFrame)
+    void SceneObject::UpdateDirtyTransform()
     {
         if (mIsTransformMatrixDirty)
         {
             mTransformMatrix = MatrixUtility::GetScale(mScale) * MatrixUtility::GetRotationXYZ(mRotation) + MatrixUtility::GetTranslation_Add(mPosition);
 
             mIsTransformMatrixDirty = false;
-            mLastDirtyTransformRenderingFrame = renderingFrame;
         }
-    }
-
-    bool SceneObject::IsRecentlyChangedTransform(Uint64 renderingFrame) const
-    {
-        return renderingFrame <= mLastDirtyTransformRenderingFrame;
     }
 
     void SceneObject::SetMaterials(ArrayView<WeakPtr<Material>> materials)

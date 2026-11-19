@@ -96,18 +96,14 @@ namespace cube
         gapi::ElementFormat GetBackbufferFormat() const { return mBackbufferFormat; }
         gapi::ElementFormat GetDepthStencilFormat() const { return mDepthStencilFormat; }
 
-        const Matrix& GetGlobalTransformMatrix() const { return mGlobalTransformMatrix; }
         const Matrix& GetViewMatrix() const { return mViewMatrix; }
         const Matrix& GetInverseViewMatrix() const { return mInverseViewMatrix; }
 
-        void SetGlobalTransformMatrix(const Vector3& position, const Vector3& rotation, const Vector3& scale);
         void SetViewMatrix(const Vector3& eye, const Vector3& target, const Vector3& upDir);
         void SetPerspectiveMatrix(float fovAngleY, float aspectRatio, float nearZ, float farZ);
 
         float GetGPUTimeMS() const;
         Uint64 GetCurrentRenderingFrame() const { return mCurrentRenderingFrame; };
-
-        void SetScene(SharedPtr<Scene> scene);
 
     private:
         void SetGlobalConstantBuffers();
@@ -161,10 +157,7 @@ namespace cube
         gapi::ElementFormat mColorFormat;
         gapi::ElementFormat mDepthStencilFormat;
 
-        // TODO: Move to scene class.
-        Matrix mGlobalTransformMatrix;
         SharedPtr<Material> mDefaultMaterial;
-        SharedPtr<Scene> mScene;
 
         SharedPtr<TextureResource> mDummyBlackTexture2D;
         SharedPtr<TextureResource> mDummyWhiteTexture2D;

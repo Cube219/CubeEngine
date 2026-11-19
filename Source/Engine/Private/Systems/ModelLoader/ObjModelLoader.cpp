@@ -72,7 +72,7 @@ namespace cube
         return mModelList;
     }
 
-    SharedPtr<Scene> ObjModelLoader::LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata)
+    UniquePtr<Scene> ObjModelLoader::LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata)
     {
         FrameString modelName = String_Convert<FrameString>(pathInfo.name);
 
@@ -93,7 +93,7 @@ namespace cube
             return {};
         }
 
-        SharedPtr<Scene> scene = std::make_shared<Scene>(meshMetadata.buildBLAS);
+        UniquePtr<Scene> scene = std::make_unique<Scene>(meshMetadata.buildBLAS);
 
         Vector<SharedPtr<Material>> materials;
 
