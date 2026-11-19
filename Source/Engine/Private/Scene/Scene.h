@@ -24,17 +24,21 @@ namespace cube
         Scene(bool useRayTracingScene);
         ~Scene();
 
+        const Matrix& GetSceneTransformMatrix() const { return mSceneTransformMatrix; }
+        void SetSceneTransform(Vector3 position, Vector3 rotation, Vector3 scale);
+
         const Vector<UniquePtr<SceneObject>>& GetSceneObjects() const { return mSceneObjects; }
 
         void AddSceneObject(UniquePtr<SceneObject>&& sceneObject);
         void AddMaterial(SharedPtr<Material> material);
 
-        void UpdateScene(RGBuilder& builder, Uint64 renderingFrame);
+        void UpdateScene();
+        void UpdateRenderScene(RGBuilder& builder, Uint64 renderingFrame);
 
         RayTracingScene* GetRayTracingScene() const;
 
     private:
-        void UpdateSceneObjects(Uint64 renderingFrame);
+        Matrix mSceneTransformMatrix;
 
         Vector<UniquePtr<SceneObject>> mSceneObjects;
         Vector<SharedPtr<Material>> mMaterials;

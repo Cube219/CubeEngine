@@ -242,9 +242,9 @@ namespace cube
 
         mResourceManager.ExecutePreprocessTasks(builder);
         mResourceManager.ExecuteBLASBuilds(builder);
-        if (mScene)
+        if (Scene* scene = Engine::GetScene())
         {
-            mScene->UpdateScene(builder, mCurrentRenderingFrame);
+            scene->UpdateRenderScene(builder, mCurrentRenderingFrame);
         }
 
         RenderImpl(builder);
@@ -297,11 +297,6 @@ namespace cube
         }
     }
 
-    void Renderer::SetGlobalTransformMatrix(const Vector3& position, const Vector3& rotation, const Vector3& scale)
-    {
-        mGlobalTransformMatrix = MatrixUtility::GetScale(scale) * MatrixUtility::GetRotationXYZ(rotation) + MatrixUtility::GetTranslation_Add(position);
-    }
-
     void Renderer::SetViewMatrix(const Vector3& eye, const Vector3& target, const Vector3& upDir)
     {
         mViewPosition = eye;
@@ -331,11 +326,6 @@ namespace cube
         {
             return 0.0f;
         }
-    }
-
-    void Renderer::SetScene(SharedPtr<Scene> scene)
-    {
-        mScene = scene;
     }
 
     void Renderer::SetGlobalConstantBuffers()
@@ -427,9 +417,10 @@ namespace cube
 
     bool Renderer::RenderDebugView(RGBuilder& builder, RGTextureHandle colorTexture, RGTextureHandle depthStencilTexture)
     {
-        if (mShowRayTracingDebugView && mScene)
+        Scene* scene = Engine::GetScene();
+        if (mShowRayTracingDebugView && scene)
         {
-            return mRayTracingDebugView.RenderDebugView(builder, *mScene, colorTexture);
+            return mRayTracingDebugView.RenderDebugView(builder, *scene, colorTexture);
         }
 
         return false;
@@ -473,10 +464,10 @@ namespace cube
             .depthFunction = gapi::CompareFunction::Greater
         };
 
-        if (mScene)
+        if (Scene* scene = Engine::GetScene())
         {
             FrameVector<RGBuilder::DrawMeshInfo> drawMeshInfos;
-            for (const UniquePtr<SceneObject>& sceneObject : mScene->GetSceneObjects())
+            for (const UniquePtr<SceneObject>& sceneObject : scene->GetSceneObjects())
             {
                 if (SharedPtr<Mesh> mesh = sceneObject->GetMesh())
                 {
@@ -485,7 +476,7 @@ namespace cube
                         .rasterizerState = mainPassRasterizerState,
                         .depthStencilState = mainPassDepthStencilState,
                         .materials = sceneObject->GetMaterials(),
-                        .transformMatrix = sceneObject->GetTransformMatrix() * mGlobalTransformMatrix,
+                        .transformMatrix = sceneObject->GetTransformMatrix() * scene->GetSceneTransformMatrix(),
                     });
                 }
             }
@@ -593,7 +584,6 @@ namespace cube
         mDummyBlackTexture2D = nullptr;
         mDefaultMaterial = nullptr;
 
-        mScene = nullptr;
         mBoxMesh = nullptr;
     }
 } // namespace cube

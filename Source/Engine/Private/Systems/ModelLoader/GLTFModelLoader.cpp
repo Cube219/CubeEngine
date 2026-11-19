@@ -84,7 +84,7 @@ namespace cube
         return mModelList;
     }
 
-    SharedPtr<Scene> GLTFModelLoader::LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata)
+    UniquePtr<Scene> GLTFModelLoader::LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata)
     {
         tinygltf::Model model;
         AnsiString error;
@@ -542,7 +542,7 @@ namespace cube
         }
 
         // Make scene and scene objects.
-        SharedPtr<Scene> scene = std::make_shared<Scene>(meshMetadata.buildBLAS);
+        UniquePtr<Scene> scene = std::make_unique<Scene>(meshMetadata.buildBLAS);
 
         auto BuildLocalMatrix = [](const tinygltf::Node& node) -> Matrix
         {

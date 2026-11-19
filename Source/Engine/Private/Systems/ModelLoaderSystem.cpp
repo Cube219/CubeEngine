@@ -204,7 +204,7 @@ namespace cube
         }
     }
 
-    SharedPtr<Scene> ModelLoaderSystem::LoadModel(const ModelPathInfo& pathInfo)
+    UniquePtr<Scene> ModelLoaderSystem::LoadModel(const ModelPathInfo& pathInfo)
     {
         for (const UniquePtr<IModelLoader>& loader : mLoaders)
         {
@@ -248,11 +248,13 @@ namespace cube
             SharedPtr<Mesh> boxMesh = std::make_shared<Mesh>(MeshHelper::GenerateBoxMeshData(), GetMeshMetadata());
             UniquePtr<SceneObject> obj = std::make_unique<SceneObject>(CUBE_T("DefaultBox"), boxMesh);
 
-            SharedPtr<Scene> scene = std::make_shared<Scene>(mSupportsHWRT && mBuildBLAS);
+            UniquePtr<Scene> scene = std::make_unique<Scene>(mSupportsHWRT && mBuildBLAS);
             scene->AddSceneObject(std::move(obj));
 
-            Engine::SetScene(scene);
+            Engine::SetScene(std::move(scene));
         }
+
+        UpdateModelTransformMatrix();
     }
 
     MeshMetadata ModelLoaderSystem::GetMeshMetadata()
@@ -266,13 +268,17 @@ namespace cube
 
     void ModelLoaderSystem::UpdateModelTransformMatrix()
     {
-        Vector3 position(mModelPosition.x, mModelPosition.y, mModelPosition.z);
-        Vector3 rotation(
-            Math::Deg2Rad(mModelRotation.x),
-            Math::Deg2Rad(mModelRotation.y),
-            Math::Deg2Rad(mModelRotation.z));
-        Vector3 scale(mModelScale, mModelScale, mModelScale);
-        Engine::GetRenderer()->SetGlobalTransformMatrix(position, rotation, scale);
+        if (Scene* scene = Engine::GetScene())
+        {
+            Vector3 position(mModelPosition.x, mModelPosition.y, mModelPosition.z);
+            Vector3 rotation(
+                Math::Deg2Rad(mModelRotation.x),
+                Math::Deg2Rad(mModelRotation.y),
+                Math::Deg2Rad(mModelRotation.z));
+            Vector3 scale(mModelScale, mModelScale, mModelScale);
+
+            scene->SetSceneTransform(position, rotation, scale);
+        }
     }
 
     void ModelLoaderSystem::ResetModelTransform()

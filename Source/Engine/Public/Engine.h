@@ -43,7 +43,8 @@ namespace cube
         CUBE_ENGINE_EXPORT static AnsiStringView GetCommandLineParam(AnsiStringView name);
         CUBE_ENGINE_EXPORT static bool GetCommandLineParamBool(AnsiStringView name);
 
-        static void SetScene(SharedPtr<Scene> scene);
+        static Scene* GetScene() { return mScene.get(); }
+        static void SetScene(UniquePtr<Scene> scene);
 
     private:
         static void OnLoop();
@@ -79,5 +80,7 @@ namespace cube
         static Uint64 mCurrentTime;
 
         static Uint32 mLoopCount;
+
+        static UniquePtr<Scene> mScene;
     };
 } // namespace cube

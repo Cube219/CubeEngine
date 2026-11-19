@@ -38,6 +38,6 @@ namespace cube
         // Return this loader's available models.
         virtual const Vector<ModelPathInfo>& GetModelList() = 0;
 
-        virtual SharedPtr<Scene> LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata) = 0;
+        virtual UniquePtr<Scene> LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata) = 0;
     };
 } // namespace cube

@@ -13,6 +13,8 @@ namespace cube
 {
     Scene::Scene(bool useRayTracingScene)
     {
+        mSceneTransformMatrix = Matrix::Identity();
+
         Renderer* renderer = Engine::GetRenderer();
         GAPI& gAPI = renderer->GetGAPI();
 
@@ -29,6 +31,11 @@ namespace cube
         mSceneObjects.clear();
     }
 
+    void Scene::SetSceneTransform(Vector3 position, Vector3 rotation, Vector3 scale)
+    {
+        mSceneTransformMatrix = MatrixUtility::GetScale(scale) * MatrixUtility::GetRotationXYZ(rotation) + MatrixUtility::GetTranslation_Add(position);
+    }
+
     void Scene::AddSceneObject(UniquePtr<SceneObject>&& sceneObject)
     {
         mSceneObjects.emplace_back(std::move(sceneObject));
@@ -39,17 +46,16 @@ namespace cube
         mMaterials.push_back(material);
     }
 
-    void Scene::UpdateSceneObjects(Uint64 renderingFrame)
+    void Scene::UpdateScene()
     {
         for (UniquePtr<SceneObject>& sceneObject : mSceneObjects)
         {
-            sceneObject->UpdateDirtyTransform(renderingFrame);
+            sceneObject->UpdateDirtyTransform();
         }
     }
 
-    void Scene::UpdateScene(RGBuilder& builder, Uint64 renderingFrame)
+    void Scene::UpdateRenderScene(RGBuilder& builder, Uint64 renderingFrame)
     {
-        UpdateSceneObjects(renderingFrame);
         if (mRayTracingScene)
         {
             mRayTracingScene->UpdateTLAS(builder, renderingFrame);
@@ -94,7 +100,7 @@ namespace cube
                 {
                     gapi::BLASInstance& instance = mBLASInstances.emplace_back();
                     instance.blas = blas->GetGAPIBLAS();
-                    instance.transform = sceneObject->GetTransformMatrix() * renderer->GetGlobalTransformMatrix();
+                    instance.transform = sceneObject->GetTransformMatrix() * mScene.GetSceneTransformMatrix();
                     instance.hitGroupIndex = 0;
 
                     if (blas->GetLastBuildRenderingFrame() >= renderingFrame)

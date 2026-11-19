@@ -21,7 +21,7 @@ namespace cube
 
         static void OnLoopImGUIContent();
 
-        static SharedPtr<Scene> LoadModel(const ModelPathInfo& pathInfo);
+        static UniquePtr<Scene> LoadModel(const ModelPathInfo& pathInfo);
 
     private:
         static void LoadModelList();

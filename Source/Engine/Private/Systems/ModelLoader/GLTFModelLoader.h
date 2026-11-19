@@ -14,7 +14,7 @@ namespace cube
 
         virtual const Vector<ModelPathInfo>& GetModelList() override;
 
-        virtual SharedPtr<Scene> LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata) override;
+        virtual UniquePtr<Scene> LoadModel(const ModelPathInfo& pathInfo, const MeshMetadata& meshMetadata) override;
 
     private:
         Vector<ModelPathInfo> mModelList;

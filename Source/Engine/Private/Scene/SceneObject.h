@@ -27,8 +27,7 @@ namespace cube
 
         void SetMaterials(ArrayView<WeakPtr<Material>> materials);
 
-        void UpdateDirtyTransform(Uint64 renderingFrame);
-        bool IsRecentlyChangedTransform(Uint64 renderingFrame) const;
+        void UpdateDirtyTransform();
 
     private:
         String mName;
@@ -38,7 +37,6 @@ namespace cube
         Vector3 mScale = { 1.0f, 1.0f, 1.0f };
         Matrix mTransformMatrix;
         bool mIsTransformMatrixDirty = true;
-        Uint64 mLastDirtyTransformRenderingFrame = 0;
 
         SharedPtr<Mesh> mMesh;
         Vector<WeakPtr<Material>> mMaterials;
