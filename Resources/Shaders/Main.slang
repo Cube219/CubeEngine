@@ -2,8 +2,10 @@ import Global;
 import Light;
 import MainInterface;
 import Material;
+import View;
 
 ParameterBlock<GlobalShaderParameterList> globalParams;
+ParameterBlock<ViewShaderParameterList> viewParams;
 ParameterBlock<LightShaderParameterList> lightParams;
 ParameterBlock<ObjectShaderParameterList> perObjectParams;
 ParameterBlock<SubMeshShaderParameterList> subMeshObjectParams;
@@ -25,7 +27,7 @@ PSInput VSMain(uint vertexId : SV_VertexID)
 
     PSInput output;
 
-    output.position = mul(mul(float4(v.position, 1), perObjectParams.transform), globalParams.worldToClip);
+    output.position = mul(mul(float4(v.position, 1), perObjectParams.transform), viewParams.worldToClip);
     output.worldPosition = mul(float4(v.position, 1), perObjectParams.transform);
     output.normal = normalize(mul(v.normal, (float3x3)perObjectParams.invTransposedTransform));
     output.tangent.xyz = normalize(mul(v.tangent.xyz, (float3x3)perObjectParams.transform));
@@ -59,7 +61,7 @@ PSOutput PSMain(PSInput input) : SV_TARGET
 
     float3 worldPosition = input.worldPosition.xyz / input.worldPosition.w;
 
-    float3 view = normalize(globalParams.viewPosition - worldPosition);
+    float3 view = normalize(viewParams.viewPosition - worldPosition);
 
     float3 color = 0;
     if (lightParams.isDirectionalLightEnabled)
