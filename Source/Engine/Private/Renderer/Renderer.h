@@ -27,6 +27,7 @@ namespace cube
     class Material;
     class Mesh;
     class MeshData;
+    class RenderView;
     class RGBuilder;
     class Scene;
     class Shader;
@@ -96,17 +97,15 @@ namespace cube
         gapi::ElementFormat GetBackbufferFormat() const { return mBackbufferFormat; }
         gapi::ElementFormat GetDepthStencilFormat() const { return mDepthStencilFormat; }
 
-        const Matrix& GetViewMatrix() const { return mViewMatrix; }
-        const Matrix& GetInverseViewMatrix() const { return mInverseViewMatrix; }
+        void AddRenderView(SharedPtr<RenderView> renderView);
+        void RemoveRenderView(SharedPtr<RenderView> renderView);
 
-        void SetViewMatrix(const Vector3& eye, const Vector3& target, const Vector3& upDir);
-        void SetPerspectiveMatrix(float fovAngleY, float aspectRatio, float nearZ, float farZ);
+        SharedPtr<RenderView> GetRenderView(Uint32 index = 0) const;
 
         float GetGPUTimeMS() const;
         Uint64 GetCurrentRenderingFrame() const { return mCurrentRenderingFrame; };
 
     private:
-        void SetGlobalConstantBuffers();
         void RenderImpl(RGBuilder& builder);
 
         bool RenderDebugView(RGBuilder& builder, RGTextureHandle colorTexture, RGTextureHandle depthStencilTexture);
@@ -138,19 +137,13 @@ namespace cube
 
         bool mRenderImGUI;
 
-        // TODO: Move separate class.
-        Vector3 mViewPosition;
-        Matrix mViewMatrix;
-        Matrix mInverseViewMatrix;
-        Matrix mPerspectiveMatrix;
-        Matrix mViewPerspectiveMatrix;
-        Matrix mInvViewPerspectiveMatrix;
-        bool mIsViewPerspectiveMatrixDirty;
+        Vector<SharedPtr<RenderView>> mRenderViews;
 
         SharedPtr<gapi::CommandList> mCommandList;
 
-        Uint32 mViewportWidth;
-        Uint32 mViewportHeight;
+        // TODO: Move to render view.
+        // Uint32 mViewportWidth;
+        // Uint32 mViewportHeight;
         SharedPtr<gapi::SwapChain> mSwapChain;
         SharedPtr<gapi::Texture> mCurrentBackbuffer;
         gapi::ElementFormat mBackbufferFormat;

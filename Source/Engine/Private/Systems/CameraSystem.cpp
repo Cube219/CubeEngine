@@ -1,23 +1,18 @@
 #include "CameraSystem.h"
 
 #include "imguizmo_quat/imGuIZMOquat.h"
+
 #include "imgui.h"
 
 #include "Engine.h"
-#include "Logger.h"
 #include "MatrixUtility.h"
 #include "Platform/Platform.h"
-
 #include "Renderer/Renderer.h"
+#include "Renderer/RenderView.h"
 
 namespace cube
 {
-    float CameraSystem::mFOV;
-    Vector3 CameraSystem::mPosition;
-    Float2 CameraSystem::mAxisAngles;
-    Vector3 CameraSystem::mDirection;
-    Matrix CameraSystem::mRotation;
-    float CameraSystem::mAspectRatio;
+    SharedPtr<RenderView> CameraSystem::mRenderView;
 
     EventFunction<void(KeyCode)> CameraSystem::mKeyDownEventFunc;
     EventFunction<void(KeyCode)> CameraSystem::mKeyUpEventFunc;
@@ -169,17 +164,26 @@ namespace cube
             }
         });
 
-        mFOV = 45.0f;
-        mAspectRatio = static_cast<float>(platform::Platform::GetWindowWidth()) / static_cast<float>(platform::Platform::GetWindowHeight());
+        mRenderView = std::make_shared<RenderView>(RenderViewCreateInfo{
+            .width = static_cast<float>(platform::Platform::GetWindowWidth()),
+            .height = static_cast<float>(platform::Platform::GetWindowHeight()),
+        });
+        if (Renderer* renderer = Engine::GetRenderer())
+        {
+            renderer->AddRenderView(mRenderView);
+        }
 
         Reset();
-
-        UpdateViewMatrix();
-        UpdatePerspectiveMatrix();
     }
 
     void CameraSystem::Shutdown()
     {
+        if (Renderer* renderer = Engine::GetRenderer())
+        {
+            renderer->RemoveRenderView(mRenderView);
+        }
+        mRenderView = nullptr;
+
         platform::Platform::GetActivatedEvent().RemoveListener(mWindowActivateEventFunc);
         platform::Platform::GetMouseWheelEvent().RemoveListener(mMouseWheelEventFunc);
         platform::Platform::GetMousePositionEvent().RemoveListener(mMousePositionEventFunc);
@@ -191,14 +195,18 @@ namespace cube
 
     void CameraSystem::OnLoop(double deltaTime)
     {
+        Vector3 position = mRenderView->GetPosition();
+        Float3 rotation = mRenderView->GetRotation();
+        Vector3 direction = mRenderView->GetDirection();
+
         { // Keyboard
             float forwardDelta = (mIsForwardKeyPressed ? 1.0f : 0.0f) + (mIsBackwardKeyPressed ? -1.0f : 0.0f);
             float rightDelta = (mIsLeftKeyPressed ? -1.0f : 0.0f) + (mIsRightKeyPressed ? 1.0f : 0.0f);
             float upDelta = (mIsUpKeyPressed ? 1.0f : 0.0f) + (mIsDownKeyPressed ? -1.0f : 0.0f);
 
             Vector3 up = Vector3(0.0f, 1.0f, 0.0f);
-            Vector3 right = Vector3::Cross(mDirection, up);
-            Vector3 forward = mDirection;
+            Vector3 right = Vector3::Cross(direction, up);
+            Vector3 forward = direction;
 
             Vector3 delta = (forward * forwardDelta) + (right * rightDelta) + (up * upDelta);
             if (Vector3(delta.Length()).GetFloat3().x > 0)
@@ -207,7 +215,7 @@ namespace cube
             }
             delta *= static_cast<double>(mMovementSpeed) * deltaTime;
 
-            mPosition += delta;
+            position += delta;
         }
         { // Mouse
             if (mIsRightMousePressed && !mIsMouseLocked)
@@ -226,9 +234,8 @@ namespace cube
                 Int2 delta = mCurrentMousePos - mLockedMousePos;
 
                 float scaledMouseSpeed = mMouseSpeed * 0.02f;
-                mAxisAngles.x = Math::Max(-89.9f, Math::Min(89.9f, mAxisAngles.x - static_cast<float>(delta.y) * scaledMouseSpeed));
-                mAxisAngles.y = mAxisAngles.y - static_cast<float>(delta.x) * scaledMouseSpeed;
-                UpdateDirection();
+                rotation.x = Math::Max(-89.9f, Math::Min(89.9f, rotation.x - static_cast<float>(delta.y) * scaledMouseSpeed));
+                rotation.y = rotation.y - static_cast<float>(delta.x) * scaledMouseSpeed;
 
                 platform::Platform::MoveCursor(mLockedMousePos.x, mLockedMousePos.y);
                 mIsMouseMoved = false;
@@ -236,56 +243,81 @@ namespace cube
 
             if (mIsMouseWheelMoved)
             {
-                mPosition += mDirection * static_cast<double>(mMouseWheelDelta) * deltaTime;
+                position += direction * static_cast<double>(mMouseWheelDelta) * deltaTime;
 
                 mIsMouseWheelMoved = false;
             }
         }
 
-        UpdateViewMatrix();
+        mRenderView->SetPosition(position);
+        mRenderView->SetRotation(rotation);
     }
 
     void CameraSystem::OnLoopImGUIContent()
     {
         // Position
-        float position[3] = { mPosition.GetFloat3().x, mPosition.GetFloat3().y, mPosition.GetFloat3().z };
+        {
+            Float3 position = mRenderView->GetPosition().GetFloat3();
+            float positionFloat[3] = { position.x, position.y, position.z };
 
-        ImGui::DragFloat3("Position", position, 0.1f);
+            ImGui::DragFloat3("Position", positionFloat, 0.1f);
 
-        mPosition = { position[0], position[1], position[2] };
+            mRenderView->SetPosition(Vector3(positionFloat[0], positionFloat[1], positionFloat[2]));
+        }
 
         // Rotation
-        float direction[3] = { mDirection.GetFloat3().x, mDirection.GetFloat3().y, mDirection.GetFloat3().z };
-        ImGui::PushItemFlag(ImGuiItemFlags_ReadOnly, true);
+        {
+            Float3 rotation = mRenderView->GetRotation();
+            float rotationFloat[3] = { rotation.x, rotation.y, rotation.z };
 
-        vec3 directionVec3 = { -direction[0], -direction[1], -direction[2] };
-        imguiGizmo::resizeAxesOf({ 0.7f, 0.8f, 0.8f });
-        imguiGizmo::setDirectionColor(ImVec4(0.0f,1.0f,1.0f,1.0f));
-        ImGui::gizmo3D("##Direction Vector", directionVec3);
-        imguiGizmo::restoreAxesSize();
-        imguiGizmo::restoreDirectionColor();
+            ImGui::DragFloat3("Rotation", rotationFloat, 0.1f);
 
-        Matrix rotationMatrixT = mRotation.Transposed();
-        Float3 row0 = Vector3(rotationMatrixT.GetRow(0)).GetFloat3();
-        Float3 row1 = Vector3(rotationMatrixT.GetRow(1)).GetFloat3();
-        Float3 row2 = Vector3(rotationMatrixT.GetRow(2)).GetFloat3();
-        quat qRotation = quat(mat3(
-            row0.x, row0.y, row0.z,
-            row1.x, row1.y, row1.z,
-            row2.x, row2.y, row2.z
-        ));
-        imguiGizmo::resizeAxesOf({ 1.0f, 1.8f, 1.5f });
-        imguiGizmo::resizeSolidOf(1.5f);
-        ImGui::SameLine();
-        ImGui::gizmo3D("##gizmo1", qRotation);
-        imguiGizmo::restoreAxesSize();
-        imguiGizmo::restoreSolidSize();
+            rotation.x = Math::Max(-89.9f, Math::Min(89.9f, rotationFloat[0]));
+            rotation.y = rotationFloat[1];
+            rotation.z = rotationFloat[2];
+            mRenderView->SetRotation(rotation);
 
-        ImGui::DragFloat3("Direction", direction, 0.1f);
+            Float3 direction = mRenderView->GetDirection().GetFloat3();
+            ImGui::PushItemFlag(ImGuiItemFlags_ReadOnly, true);
 
-        ImGui::PopItemFlag();
+            vec3 directionVec3 = { -direction.x, -direction.y, -direction.z };
+            imguiGizmo::resizeAxesOf({ 0.7f, 0.8f, 0.8f });
+            imguiGizmo::setDirectionColor(ImVec4(0.0f, 1.0f, 1.0f, 1.0f));
+            ImGui::gizmo3D("##Direction Vector", directionVec3);
+            imguiGizmo::restoreAxesSize();
+            imguiGizmo::restoreDirectionColor();
 
-        UpdateViewMatrix();
+            Matrix rotationMatrix = MatrixUtility::GetRotationXYZ(Math::Deg2Rad(rotation.x), Math::Deg2Rad(rotation.y), Math::Deg2Rad(rotation.z));
+            Matrix rotationMatrixT = rotationMatrix.Transposed();
+            Float3 row0 = Vector3(rotationMatrixT.GetRow(0)).GetFloat3();
+            Float3 row1 = Vector3(rotationMatrixT.GetRow(1)).GetFloat3();
+            Float3 row2 = Vector3(rotationMatrixT.GetRow(2)).GetFloat3();
+            quat qRotation = quat(mat3(
+                row0.x, row0.y, row0.z,
+                row1.x, row1.y, row1.z,
+                row2.x, row2.y, row2.z)
+            );
+            imguiGizmo::resizeAxesOf({ 1.0f, 1.8f, 1.5f });
+            imguiGizmo::resizeSolidOf(1.5f);
+            ImGui::SameLine();
+            ImGui::gizmo3D("##gizmo1", qRotation);
+            imguiGizmo::restoreAxesSize();
+            imguiGizmo::restoreSolidSize();
+
+            ImGui::PopItemFlag();
+        }
+
+        // FOV, near, far
+        {
+            float fov = mRenderView->GetFOV();
+            ImGui::DragFloat("FOV", &fov, 0.5f);
+            mRenderView->SetFOV(fov);
+
+            float nearFar[2] = { mRenderView->GetNear(), mRenderView->GetFar() };
+            ImGui::DragFloat2("Near/Far", nearFar, 0.5f);
+            mRenderView->SetNear(nearFar[0]);
+            mRenderView->SetFar(nearFar[1]);
+        }
 
         // Speed and reset
         ImGui::NewLine();
@@ -301,33 +333,13 @@ namespace cube
 
     void CameraSystem::OnResize(Uint32 width, Uint32 height)
     {
-        mAspectRatio = static_cast<float>(width) / static_cast<float>(height);
-        UpdatePerspectiveMatrix();
-    }
-
-    void CameraSystem::UpdateViewMatrix()
-    {
-        Engine::GetRenderer()->SetViewMatrix(mPosition, mPosition + mDirection, { 0.0f, 1.0f, 0.0f });
-    }
-
-    void CameraSystem::UpdatePerspectiveMatrix()
-    {
-        // Reverse Z
-        Engine::GetRenderer()->SetPerspectiveMatrix(Math::Deg2Rad(mFOV), mAspectRatio, 10000.0f, 0.1f);
-    }
-
-    void CameraSystem::UpdateDirection()
-    {
-        mRotation = MatrixUtility::GetRotationX(Math::Deg2Rad(mAxisAngles.x)) * MatrixUtility::GetRotationY(Math::Deg2Rad(mAxisAngles.y));
-        mDirection = Vector3(Vector4(0.0f, 0.0f, -1.0f, 0.0f) * mRotation);
+        mRenderView->SetWidth(static_cast<float>(width));
+        mRenderView->SetHeight(static_cast<float>(height));
     }
 
     void CameraSystem::Reset()
     {
-        mPosition = { 10.0f, 10.0f, 10.0f };
-        mAxisAngles = { -30.0f, 45.0f };
-
-        UpdateDirection();
-        UpdateViewMatrix();
+        mRenderView->SetPosition(Vector3(10.0f, 10.0f, 10.0f));
+        mRenderView->SetRotation(Float3(-30.0f, 45.0f, 0.0f));
     }
 } // namespace cube

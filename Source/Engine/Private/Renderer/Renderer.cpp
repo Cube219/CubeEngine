@@ -1,6 +1,7 @@
 #include "Renderer.h"
 
-#include "imguizmo_quat/imGuIZMOquat.h"
+#include <algorithm>
+
 #include "imgui.h"
 
 #include "Checker.h"
@@ -17,6 +18,7 @@
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/RenderGraphTypes.h"
 #include "RenderCore/Texture.h"
+#include "RenderView.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneObject.h"
 
@@ -91,21 +93,15 @@ namespace cube
 
         mRenderImGUI = (imGUIContext.context != nullptr);
 
-        mIsViewPerspectiveMatrixDirty = true;
+        mCommandList = mGAPI->CreateCommandList({ .debugName = CUBE_T("MainCommandList") });
 
-        mCommandList = mGAPI->CreateCommandList({
-            .debugName = CUBE_T("MainCommandList")
-        });
-
-        mViewportWidth = platform::Platform::GetWindowWidth();
-        mViewportHeight = platform::Platform::GetWindowHeight();
         mSwapChain = mGAPI->CreateSwapChain({
-            .width = mViewportWidth,
-            .height = mViewportHeight,
+            .width = platform::Platform::GetWindowWidth(),
+            .height = platform::Platform::GetWindowHeight(),
             .vsync = true,
             .backbufferFormat = mBackbufferFormat,
             .backbufferCount = 2,
-            .debugName = CUBE_T("MainSwapChain")
+            .debugName = CUBE_T("MainSwapChain"),
         });
 
         mTonemap.Initialize();
@@ -124,6 +120,8 @@ namespace cube
         mGAPI->WaitAllGPUSync();
 
         ClearResources();
+
+        mRenderViews.clear();
 
         mRayTracingDebugView.Shutdown();
         mTextureViewer.Shutdown();
@@ -210,8 +208,6 @@ namespace cube
         mShaderParameterListManager.MoveNextFrame();
         mTextureViewer.MoveToNextFrame();
 
-        SetGlobalConstantBuffers();
-
         mSwapChain->AcquireNextImage();
         mCurrentBackbuffer = mSwapChain->GetCurrentBackbuffer();
         // TODO: Merge all command list and submit at one in each frame.
@@ -231,7 +227,7 @@ namespace cube
                 .layoutSrc = gapi::ResourceLayout::Present,
                 .layoutDst = gapi::ResourceLayout::Common_Direct,
             });
-            
+
             mCommandList->End();
             mCommandList->Submit();
         }
@@ -285,9 +281,6 @@ namespace cube
 
     void Renderer::OnResize(Uint32 width, Uint32 height)
     {
-        mViewportWidth = width;
-        mViewportHeight = height;
-
         mGAPI->WaitAllGPUSync();
 
         mCurrentBackbuffer = nullptr;
@@ -297,19 +290,27 @@ namespace cube
         }
     }
 
-    void Renderer::SetViewMatrix(const Vector3& eye, const Vector3& target, const Vector3& upDir)
+    void Renderer::AddRenderView(SharedPtr<RenderView> renderView)
     {
-        mViewPosition = eye;
-        mViewMatrix = MatrixUtility::GetLookAt(eye, target, upDir);
-        CHECK(mViewMatrix.IsAffine());
-        mInverseViewMatrix = mViewMatrix.AffineInversed();
-        mIsViewPerspectiveMatrixDirty = true;
+        mRenderViews.push_back(std::move(renderView));
     }
 
-    void Renderer::SetPerspectiveMatrix(float fovAngleY, float aspectRatio, float nearZ, float farZ)
+    void Renderer::RemoveRenderView(SharedPtr<RenderView> renderView)
     {
-        mPerspectiveMatrix = MatrixUtility::GetPerspectiveFov(fovAngleY, aspectRatio, nearZ, farZ);
-        mIsViewPerspectiveMatrixDirty = true;
+        auto it = std::find(mRenderViews.begin(), mRenderViews.end(), renderView);
+        if (it != mRenderViews.end())
+        {
+            mRenderViews.erase(it);
+        }
+    }
+
+    SharedPtr<RenderView> Renderer::GetRenderView(Uint32 index) const
+    {
+        if (index >= mRenderViews.size())
+        {
+            return nullptr;
+        }
+        return mRenderViews[index];
     }
 
     float Renderer::GetGPUTimeMS() const
@@ -328,32 +329,31 @@ namespace cube
         }
     }
 
-    void Renderer::SetGlobalConstantBuffers()
-    {
-        if (mIsViewPerspectiveMatrixDirty)
-        {
-            mViewPerspectiveMatrix = mViewMatrix * mPerspectiveMatrix;
-            mInvViewPerspectiveMatrix = mViewPerspectiveMatrix.Inversed();
-            mIsViewPerspectiveMatrixDirty = false;
-        }
-    }
-
     void Renderer::RenderImpl(RGBuilder& builder)
     {
+        if (mRenderViews.empty())
+        {
+            return;
+        }
+
+        RenderView& renderView = *mRenderViews[0];
+        Uint32 renderViewRenderTargetWidth = static_cast<Uint32>(renderView.GetWidth());
+        Uint32 renderViewRenderTargetHeight = static_cast<Uint32>(renderView.GetHeight());
+
         {
             RG_GPU_EVENT_SCOPE(builder, CUBE_T("Frame"));
 
             gapi::Viewport viewport = {
                 .x = 0.0f,
                 .y = 0.0f,
-                .width = static_cast<float>(mViewportWidth),
-                .height = static_cast<float>(mViewportHeight)
+                .width = renderView.GetWidth(),
+                .height = renderView.GetHeight(),
             };
             gapi::ScissorRect scissor = {
                 .x = 0,
                 .y = 0,
-                .width = mViewportWidth,
-                .height = mViewportHeight
+                .width = renderViewRenderTargetWidth,
+                .height = renderViewRenderTargetHeight,
             };
 
             builder.AddPass(CUBE_T("Init global settings"), [viewport, scissor](gapi::CommandList& commandList)
@@ -369,24 +369,25 @@ namespace cube
                 .format = mColorFormat,
                 .type = gapi::TextureType::Texture2D,
                 .flags = gapi::TextureFlag::RenderTarget | gapi::TextureFlag::UAV,
-                .width = mViewportWidth,
-                .height = mViewportHeight
+                .width = renderViewRenderTargetWidth,
+                .height = renderViewRenderTargetHeight,
             };
             RGTextureHandle colorTexture = builder.CreateTexture(colorTextureInfo, CUBE_T("ColorTexture"));
             gapi::TextureInfo depthTextureInfo = {
                 .format = mDepthStencilFormat,
                 .type = gapi::TextureType::Texture2D,
                 .flags = gapi::TextureFlag::DepthStencil,
-                .width = mViewportWidth,
-                .height = mViewportHeight
+                .width = renderViewRenderTargetWidth,
+                .height = renderViewRenderTargetHeight,
             };
             RGTextureHandle depthStencil = builder.CreateTexture(depthTextureInfo, CUBE_T("DepthStencilTexture"));
 
+            // TODO: Move to view shader parameter list.
             RGShaderParameterListHandle<GlobalShaderParameterList> globalShaderParameterList = builder.CreateShaderParameterList<GlobalShaderParameterList>();
-            globalShaderParameterList->viewPosition = mViewPosition;
-            globalShaderParameterList->viewSizeAndInvSize = Float4(mViewportWidth, mViewportHeight, 1.0f / mViewportWidth, 1.0f / mViewportHeight);
-            globalShaderParameterList->worldToClip = mViewPerspectiveMatrix;
-            globalShaderParameterList->clipToWorld = mInvViewPerspectiveMatrix;
+            globalShaderParameterList->viewPosition = renderView.GetPosition();
+            globalShaderParameterList->viewSizeAndInvSize = Float4(renderView.GetWidth(), renderView.GetHeight(), 1.0f / renderView.GetWidth(), 1.0f / renderView.GetHeight());
+            globalShaderParameterList->worldToClip = renderView.GetViewProjectionMatrix();
+            globalShaderParameterList->clipToWorld = renderView.GetInverseViewProjectionMatrix();
             builder.BindGlobalShaderParameterList(globalShaderParameterList);
 
             if (!RenderDebugView(builder, colorTexture, depthStencil))
@@ -398,8 +399,8 @@ namespace cube
                 .format = mColorFormat,
                 .type = gapi::TextureType::Texture2D,
                 .flags = gapi::TextureFlag::UAV,
-                .width = colorTexture->GetTextureInfo().width,
-                .height = colorTexture->GetTextureInfo().height
+                .width = renderViewRenderTargetWidth,
+                .height = renderViewRenderTargetHeight,
             };
             RGTextureHandle tonemappedColor = builder.CreateTexture(tonemappedColorTextureInfo, CUBE_T("Tonemapped Color"));
             mTonemap.Execute(builder, colorTexture, tonemappedColor);
@@ -445,7 +446,7 @@ namespace cube
             .color = colorRTV,
             .loadOperation = gapi::LoadOperation::Clear,
             .storeOperation = gapi::StoreOperation::Store,
-            .clearColor = {0.2f, 0.2f, 0.2f, 1.0f}
+            .clearColor = { 0.2f, 0.2f, 0.2f, 1.0f }
         });
         renderPassInfo.depthStencil = {
             .dsv = depthStencilDSV,
@@ -542,13 +543,13 @@ namespace cube
                 .debugName = CUBE_T("DummyBlackTexture2D")
             };
             mDummyBlackTexture2D = TextureResource::Create(dummyTextureCreateInfo);
-            dummyTextureCreateInfo.textureInfo.type  = gapi::TextureType::TextureCube;
+            dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::TextureCube;
             dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32) * 6);
             dummyTextureCreateInfo.debugName = CUBE_T("DummyBlackTextureCube");
             mDummyBlackTextureCube = TextureResource::Create(dummyTextureCreateInfo);
 
             memset(dummyValue.data(), 0xFF, sizeof(Uint32) * dummyValue.size());
-            dummyTextureCreateInfo.textureInfo.type  = gapi::TextureType::Texture2D;
+            dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::Texture2D;
             dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32));
             dummyTextureCreateInfo.debugName = CUBE_T("DummyWhiteTexture2D");
             mDummyWhiteTexture2D = TextureResource::Create(dummyTextureCreateInfo);

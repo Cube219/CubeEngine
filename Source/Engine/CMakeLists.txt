@@ -51,6 +51,8 @@ set(PRIVATE_FILES
     Private/Renderer/Renderer.h
     Private/Renderer/RenderUtils.cpp
     Private/Renderer/RenderUtils.h
+    Private/Renderer/RenderView.cpp
+    Private/Renderer/RenderView.h
     Private/Renderer/TextureViewer.cpp
     Private/Renderer/TextureViewer.h
     Private/Renderer/Tonemap.cpp

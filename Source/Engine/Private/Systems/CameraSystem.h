@@ -3,12 +3,14 @@
 #include "EngineHeader.h"
 
 #include "Event.h"
-#include "Matrix.h"
 #include "Platform/Platform.h"
 #include "Vector.h"
 
 namespace cube
 {
+    class Renderer;
+    class RenderView;
+
     enum class MouseButton;
     enum class KeyCode;
 
@@ -30,23 +32,10 @@ namespace cube
         static void OnLoopImGUIContent();
         static void OnResize(Uint32 width, Uint32 height);
 
-
-        static float GetFOV() { return mFOV; }
-        static Vector3 GetPosition() { return mPosition; }
-        static Vector3 GetDirection() { return mDirection; }
-
     private:
-        static void UpdateViewMatrix();
-        static void UpdatePerspectiveMatrix();
-        static void UpdateDirection();
         static void Reset();
 
-        static float mFOV;
-        static Vector3 mPosition;
-        static Float2 mAxisAngles;
-        static Vector3 mDirection;
-        static Matrix mRotation;
-        static float mAspectRatio;
+        static SharedPtr<RenderView> mRenderView;
 
         static EventFunction<void(KeyCode)> mKeyDownEventFunc;
         static EventFunction<void(KeyCode)> mKeyUpEventFunc;
