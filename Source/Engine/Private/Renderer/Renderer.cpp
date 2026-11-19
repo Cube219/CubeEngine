@@ -152,18 +152,21 @@ namespace cube
 
     void Renderer::OnLoopImGUIContent()
     {
-        // TODO: Gather rendering options in a one class.
-        if (ImGui::CollapsingHeader("Lighting", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::TreeNodeEx("Lighting", ImGuiTreeNodeFlags_DefaultOpen))
         {
             mLightManager.OnLoopImGUIContent();
+
+            ImGui::TreePop();
         }
 
-        if (ImGui::CollapsingHeader("PostProcess", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::TreeNodeEx("PostProcess", ImGuiTreeNodeFlags_DefaultOpen))
         {
             mTonemap.OnLoopImGUIContent();
+
+            ImGui::TreePop();
         }
 
-        if (ImGui::CollapsingHeader("Shader", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::TreeNodeEx("Shader", ImGuiTreeNodeFlags_DefaultOpen))
         {
             if (ImGui::Checkbox("Shader Debug Mode", &mShaderManager.mUseDebugMode))
             {
@@ -174,9 +177,11 @@ namespace cube
             {
                 mShaderManager.RecompileShaders(false);
             }
+
+            ImGui::TreePop();
         }
 
-        if (ImGui::CollapsingHeader("Debug", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::TreeNodeEx("Debug", ImGuiTreeNodeFlags_DefaultOpen))
         {
             ImGui::SeparatorText("Gizmos");
 
@@ -191,6 +196,8 @@ namespace cube
             }
 
             ImGui::Checkbox("RayTracing Debug View", &mShowRayTracingDebugView);
+
+            ImGui::TreePop();
         }
 
         mTextureViewer.OnLoopImGUI();

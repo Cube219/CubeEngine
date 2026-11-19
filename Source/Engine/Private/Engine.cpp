@@ -225,22 +225,31 @@ namespace cube
         ImGui::SetNextWindowSize({ 320, 900 }, ImGuiCond_FirstUseEver);
         ImGui::Begin("CubeEngine Config");
 
-        if (ImGui::TreeNodeEx("Camera", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+        if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            ImGui::PushID("Camera");
+
             CameraSystem::OnLoopImGUIContent();
-            ImGui::TreePop();
+
+            ImGui::PopID();
         }
 
-        if (ImGui::TreeNodeEx("Model Loader", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+        if (ImGui::CollapsingHeader("Model Loader", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            ImGui::PushID("ModelLoader");
+
             ModelLoaderSystem::OnLoopImGUIContent();
-            ImGui::TreePop();
+
+            ImGui::PopID();
         }
 
-        if (ImGui::TreeNodeEx("Renderer", ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed))
+        if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            ImGui::PushID("Renderer");
+
             mRenderer->OnLoopImGUIContent();
-            ImGui::TreePop();
+
+            ImGui::PopID();
         }
 
         ImGui::End();

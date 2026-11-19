@@ -81,84 +81,73 @@ namespace cube
     {
         constexpr ImGuiTreeNodeFlags kTreeNodeFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding;
 
-        const bool isDirectionalLightOpened = ImGui::TreeNodeEx("Directional Light", kTreeNodeFlags);
-        ImGui::SameLine();
+        ImGui::SeparatorText("Directional Light");
+
         bool isDirectionalLightEnabled = mDirectionalLight.IsEnabled();
-        if (ImGui::Checkbox("##DirectionalLightEnable", &isDirectionalLightEnabled))
+        if (ImGui::Checkbox("Enable##DirectionalLightEnable", &isDirectionalLightEnabled))
         {
             mDirectionalLight.SetEnable(isDirectionalLightEnabled);
         }
-        if (isDirectionalLightOpened)
-        {
-            mDirectionalLight.OnLoopImGUIContent();
-            ImGui::TreePop();
-        }
+        mDirectionalLight.OnLoopImGUIContent();
 
-        const bool isPointLightsOpened = ImGui::TreeNodeEx("Point Lights", kTreeNodeFlags);
-        ImGui::SameLine();
+
+        ImGui::SeparatorText("Point Light");
+
         ImGui::BeginDisabled(mPointLights.size() >= MAX_POINT_LIGHTS);
-        if (ImGui::Button("+"))
+        if (ImGui::Button("Add##PointLight"))
         {
             AddPointLight({ 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f });
         }
         ImGui::EndDisabled();
 
-        if (isPointLightsOpened)
+        int indexToRemove = -1;
+
+        for (int i = 0; i < static_cast<int>(mPointLights.size()); ++i)
         {
-            int indexToRemove = -1;
+            PointLight& pointLight = mPointLights[i];
 
-            for (int i = 0; i < static_cast<int>(mPointLights.size()); ++i)
+            ImGui::PushID(i);
+
+            FrameAnsiString label = Format<FrameAnsiString>("Point Light {0}", i);
+
+            const bool isPointLightOpened = ImGui::TreeNodeEx(label.c_str(), kTreeNodeFlags);
+            ImGui::SameLine();
+            bool isPointLightEnabled = pointLight.IsEnabled();
+            if (ImGui::Checkbox("##PointLightEnable", &isPointLightEnabled))
             {
-                PointLight& pointLight = mPointLights[i];
-
-                ImGui::PushID(i);
-
-                FrameAnsiString label = Format<FrameAnsiString>("Point Light {0}", i);
-
-                const bool isPointLightOpened = ImGui::TreeNodeEx(label.c_str(), kTreeNodeFlags);
-                ImGui::SameLine();
-                bool isPointLightEnabled = pointLight.IsEnabled();
-                if (ImGui::Checkbox("##PointLightEnable", &isPointLightEnabled))
-                {
-                    pointLight.SetEnable(isPointLightEnabled);
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("X"))
-                {
-                    indexToRemove = i;
-                }
-
-                if (isPointLightOpened)
-                {
-                    mPointLights[i].OnLoopImGUIContent();
-                    ImGui::TreePop();
-                }
-
-                ImGui::PopID();
+                pointLight.SetEnable(isPointLightEnabled);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("X"))
+            {
+                indexToRemove = i;
             }
 
-            if (indexToRemove >= 0)
+            if (isPointLightOpened)
             {
-                mPointLights.erase(mPointLights.begin() + indexToRemove);
+                mPointLights[i].OnLoopImGUIContent();
+                ImGui::TreePop();
             }
 
-            ImGui::TreePop();
+            ImGui::PopID();
         }
 
-        const bool isEnvironmentMappingOpened = ImGui::TreeNodeEx("Environment Mapping", kTreeNodeFlags);
-        ImGui::SameLine();
+        if (indexToRemove >= 0)
+        {
+            mPointLights.erase(mPointLights.begin() + indexToRemove);
+        }
+
+
+        ImGui::SeparatorText("Environment Mapping");
+
         bool isEnvironmentMappingEnabled = mEnvironmentMapping.IsEnabled();
         ImGui::BeginDisabled(!mEnvironmentMapping.IsSupported());
-        if (ImGui::Checkbox("##EnvironmentMappingEnable", &isEnvironmentMappingEnabled))
+        if (ImGui::Checkbox("Enable##EnvironmentMapping", &isEnvironmentMappingEnabled))
         {
             mEnvironmentMapping.SetEnable(isEnvironmentMappingEnabled);
         }
         ImGui::EndDisabled();
-        if (isEnvironmentMappingOpened)
-        {
-            mEnvironmentMapping.OnLoopImGUI();
-            ImGui::TreePop();
-        }
+        mEnvironmentMapping.OnLoopImGUI();
     }
 
     void LightManager::UpdateLightInfoBuffers(RGBuilder& builder)
