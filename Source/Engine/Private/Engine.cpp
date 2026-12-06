@@ -215,7 +215,6 @@ namespace cube
 
     void Engine::OnResize(Uint32 width, Uint32 height)
     {
-        mRenderer->OnResize(width, height);
         CameraSystem::OnResize(width, height);
     }
 

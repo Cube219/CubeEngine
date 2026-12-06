@@ -67,6 +67,14 @@ namespace cube
             mMTLTexture = texture;
         }
 
+        void MetalBackbufferTexture::UpdateSize(Uint32 width, Uint32 height)
+        {
+            CHECK_FORMAT(mViewReferenceCount == 0, "You must release all related views before resize the backbuffer texture.");
+
+            mInfo.width = width;
+            mInfo.height = height;
+        }
+
         MetalBackbufferRTV::MetalBackbufferRTV(const TextureRTVCreateInfo& createInfo, SharedPtr<MetalTexture> texture, MetalDevice& device)
             : MetalTextureRTV(createInfo, texture, device)
             , mParentBackbufferTexture(dynamic_cast<MetalBackbufferTexture*>(texture.get()))
@@ -85,6 +93,9 @@ namespace cube
         MetalSwapChain::MetalSwapChain(MetalDevice& device, const SwapChainCreateInfo& createInfo)
             : SwapChain(createInfo)
             , mDevice(device)
+            , mWidth(createInfo.width)
+            , mHeight(createInfo.height)
+            , mPendingResize(false)
         {
             platform::MacOSUtility::DispatchToMainThreadAndWait(
                 [this, device = device.GetMTLDevice(),
@@ -138,16 +149,42 @@ namespace cube
 
         void MetalSwapChain::AcquireNextImage()
         {
-            while(1)
+            Uint32 numSizeMismatch = 0;
+            while (true)
             {
                 mCurrentDrawable = [mLayer nextDrawable];
+
                 if (mCurrentDrawable)
                 {
-                    break;
-                }
+                    if (!mPendingResize)
+                    {
+                        break;
+                    }
 
-                CUBE_LOG(Error, MetalSwapChain, "Failed to get next drawable!");
+                    id<MTLTexture> drawableTexture = mCurrentDrawable.texture;
+                    if (drawableTexture.width == mWidth && drawableTexture.height == mHeight)
+                    {
+                        break;
+                    }
+
+                    if (numSizeMismatch >= 3)
+                    {
+                        CUBE_LOG(Warning, Metal,
+                            "Failed to acquire the drawable with the target size ({0}x{1}) after {2} retries. "
+                            "Use the drawable with the size ({3}x{4}) instead.",
+                            mWidth, mHeight, numSizeMismatch, (Uint32)(drawableTexture.width), (Uint32)(drawableTexture.height));
+                        break;
+                    }
+
+                    numSizeMismatch++;
+                }
+                else
+                {
+                    CUBE_LOG(Error, MetalSwapChain, "Failed to get next drawable.");
+                }
             }
+
+            mPendingResize = false;
 
             mBackbufferTexture->UpdateDrawableTexture(mCurrentDrawable.texture);
         }
@@ -162,6 +199,11 @@ namespace cube
 
         void MetalSwapChain::Resize(Uint32 width, Uint32 height)
         {
+            mBackbufferTexture->UpdateSize(width, height);
+            mWidth = width;
+            mHeight = height;
+            mPendingResize = true;
+
             [mLayer setDrawableSize:NSMakeSize(width, height)];
             [mLayer setFrame:NSMakeRect(0, 0, width, height)];
         }

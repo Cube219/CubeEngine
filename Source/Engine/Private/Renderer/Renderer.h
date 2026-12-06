@@ -69,8 +69,6 @@ namespace cube
         void BeginImGUI();
         void RenderAndPresent();
 
-        void OnResize(Uint32 width, Uint32 height);
-
         GAPI& GetGAPI() const { return *mGAPI; }
         ShaderParameterListManager& GetShaderParameterListManager() { return mShaderParameterListManager; }
         ShaderManager& GetShaderManager() { return mShaderManager; }
@@ -94,16 +92,17 @@ namespace cube
         gapi::ElementFormat GetBackbufferFormat() const { return mBackbufferFormat; }
         gapi::ElementFormat GetDepthStencilFormat() const { return mDepthStencilFormat; }
 
-        void AddRenderView(SharedPtr<RenderView> renderView);
-        void RemoveRenderView(SharedPtr<RenderView> renderView);
+        void SetRenderView(SharedPtr<RenderView> renderView);
 
-        SharedPtr<RenderView> GetRenderView(Uint32 index = 0) const;
+        SharedPtr<RenderView> GetRenderView() const;
 
         float GetGPUTimeMS() const;
         Uint64 GetCurrentRenderingFrame() const { return mCurrentRenderingFrame; };
 
     private:
         void RenderImpl(RGBuilder& builder);
+
+        void ResizeSwapChainIfNeeded();
 
         bool RenderDebugView(RGBuilder& builder, RGTextureHandle colorTexture, RGTextureHandle depthStencilTexture);
         void RenderMainPass(RGBuilder& builder, RGTextureHandle colorTexture, RGTextureHandle depthStencilTexture);
@@ -134,14 +133,13 @@ namespace cube
 
         bool mRenderImGUI;
 
-        Vector<SharedPtr<RenderView>> mRenderViews;
+        SharedPtr<RenderView> mRenderView;
 
         SharedPtr<gapi::CommandList> mCommandList;
 
-        // TODO: Move to render view.
-        // Uint32 mViewportWidth;
-        // Uint32 mViewportHeight;
         SharedPtr<gapi::SwapChain> mSwapChain;
+        Uint32 mBackbufferWidth;
+        Uint32 mBackbufferHeight;
         SharedPtr<gapi::Texture> mCurrentBackbuffer;
         gapi::ElementFormat mBackbufferFormat;
         gapi::ElementFormat mColorFormat;

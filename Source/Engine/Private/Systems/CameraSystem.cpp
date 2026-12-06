@@ -164,12 +164,12 @@ namespace cube
         });
 
         mRenderView = std::make_shared<RenderView>(RenderViewCreateInfo{
-            .width = static_cast<float>(platform::Platform::GetWindowWidth()),
-            .height = static_cast<float>(platform::Platform::GetWindowHeight()),
+            .width = platform::Platform::GetWindowWidth(),
+            .height = platform::Platform::GetWindowHeight(),
         });
         if (Renderer* renderer = Engine::GetRenderer())
         {
-            renderer->AddRenderView(mRenderView);
+            renderer->SetRenderView(mRenderView);
         }
 
         Reset();
@@ -179,7 +179,7 @@ namespace cube
     {
         if (Renderer* renderer = Engine::GetRenderer())
         {
-            renderer->RemoveRenderView(mRenderView);
+            renderer->SetRenderView(nullptr);
         }
         mRenderView = nullptr;
 
@@ -332,8 +332,8 @@ namespace cube
 
     void CameraSystem::OnResize(Uint32 width, Uint32 height)
     {
-        mRenderView->SetWidth(static_cast<float>(width));
-        mRenderView->SetHeight(static_cast<float>(height));
+        mRenderView->SetWidth(width);
+        mRenderView->SetHeight(height);
     }
 
     void CameraSystem::Reset()

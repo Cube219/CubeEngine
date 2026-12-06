@@ -19,6 +19,7 @@ namespace cube
             virtual ~MetalBackbufferTexture();
 
             void UpdateDrawableTexture(id<MTLTexture> texture);
+            void UpdateSize(Uint32 width, Uint32 height);
 
             virtual void* Map() override;
             virtual void Unmap() override;
@@ -67,6 +68,10 @@ namespace cube
             CAMetalLayer* mLayer;
             id<CAMetalDrawable> mCurrentDrawable;
             SharedPtr<MetalBackbufferTexture> mBackbufferTexture;
+
+            Uint32 mWidth;
+            Uint32 mHeight;
+            bool mPendingResize;
         };
     } // namespace rapi
 } // namespace cube

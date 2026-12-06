@@ -109,7 +109,7 @@ namespace cube
         }
     }
 
-    void RenderView::SetWidth(float width)
+    void RenderView::SetWidth(Uint32 width)
     {
         if (mWidth != width)
         {
@@ -118,7 +118,7 @@ namespace cube
         }
     }
 
-    void RenderView::SetHeight(float height)
+    void RenderView::SetHeight(Uint32 height)
     {
         if (mHeight != height)
         {
@@ -189,7 +189,7 @@ namespace cube
     {
         if (mDirtyProjectionMatrix)
         {
-            const float aspectRatio = mWidth / mHeight;
+            const float aspectRatio = static_cast<float>(mWidth) / mHeight;
             // Use reverse Z.
             mProjectionMatrix = MatrixUtility::GetPerspectiveFov(Math::Deg2Rad(mFOV * 0.5f), aspectRatio, mFar, mNear);
 

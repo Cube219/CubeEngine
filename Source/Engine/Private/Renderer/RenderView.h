@@ -17,8 +17,8 @@ namespace cube
         // Rotation in degrees. (x: pitch, y: yaw, z: roll)
         Float3 rotation = { 0.0f, 0.0f, 0.0f };
 
-        float width;
-        float height;
+        Uint32 width;
+        Uint32 height;
         float fov = 90.0f;
 
         float nearPlane = 0.1f;
@@ -36,8 +36,8 @@ namespace cube
 
         Vector3 GetDirection();
 
-        float GetWidth() const { return mWidth; }
-        float GetHeight() const { return mHeight; }
+        Uint32 GetWidth() const { return mWidth; }
+        Uint32 GetHeight() const { return mHeight; }
         float GetFOV() const { return mFOV; }
 
         float GetNear() const { return mNear; }
@@ -53,8 +53,8 @@ namespace cube
         void SetPosition(Vector3 position);
         void SetRotation(Float3 rotation);
 
-        void SetWidth(float width);
-        void SetHeight(float height);
+        void SetWidth(Uint32 width);
+        void SetHeight(Uint32 height);
         void SetFOV(float fov);
 
         void SetNear(float nearPlane);
@@ -75,8 +75,8 @@ namespace cube
         Matrix mRotationMatrix;
         Vector3 mDirection;
 
-        float mWidth;
-        float mHeight;
+        Uint32 mWidth;
+        Uint32 mHeight;
         float mFOV;
 
         float mNear;
