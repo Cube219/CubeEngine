@@ -66,6 +66,7 @@ namespace cube
         void Shutdown(const ImGUIContext& imGUIContext);
 
         void OnLoopImGUIContent();
+        void BeginImGUI();
         void RenderAndPresent();
 
         void OnResize(Uint32 width, Uint32 height);

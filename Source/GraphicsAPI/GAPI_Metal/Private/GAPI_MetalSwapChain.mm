@@ -7,18 +7,6 @@
 #include "Platform/MacOS/MacOSPlatform.h"
 #include "Platform/MacOS/MacOSUtility.h"
 
-@implementation CubeMTKView
-
-- (void) drawInMTKView:(MTKView* ) view
-{
-}
-
-- (void) mtkView:(MTKView* ) view drawableSizeWillChange:(CGSize)size
-{
-}
-
-@end
-
 namespace cube
 {
     namespace gapi
@@ -94,31 +82,27 @@ namespace cube
 
         // MetalSwapChain
 
-        MetalSwapChain::MetalSwapChain(MetalDevice& device, CubeImGUIMTKView* imGUIView, const SwapChainCreateInfo& createInfo)
+        MetalSwapChain::MetalSwapChain(MetalDevice& device, const SwapChainCreateInfo& createInfo)
             : SwapChain(createInfo)
             , mDevice(device)
         {
             platform::MacOSUtility::DispatchToMainThreadAndWait(
-                [this, device = device.GetMTLDevice(), imGUIView,
+                [this, device = device.GetMTLDevice(),
                  width = createInfo.width, height = createInfo.height, format = createInfo.backbufferFormat]
                 {
                 CubeWindow* window = platform::MacOSPlatform::GetWindow();
-                NSRect windowFrame = window.contentView.bounds;
-                mView = [[CubeMTKView alloc]
-                    initWithFrame:windowFrame
-                    device:device
-                ];
-                mView.delegate = mView;
-                mView.paused = YES;
-                mView.enableSetNeedsDisplay = NO;
-                mView.autoResizeDrawable = NO;
-                mView.framebufferOnly = NO;
-                CGSize size;
-                size.width = width;
-                size.height = height;
-                mView.drawableSize = size;
-                mView.colorPixelFormat = GetMetalElementFormatInfo(format).pixelFormat;
-                [window.contentView addSubview:mView positioned:NSWindowBelow relativeTo:imGUIView];
+                NSView* contentView = window.contentView;
+
+                mLayer = [[CAMetalLayer alloc] init];
+                mLayer.device = device;
+                mLayer.pixelFormat = GetMetalElementFormatInfo(format).pixelFormat;
+                mLayer.framebufferOnly = NO;
+                mLayer.presentsWithTransaction = NO;
+                mLayer.drawableSize = NSMakeSize(width, height);
+                mLayer.frame = contentView.bounds;
+
+                contentView.layer = mLayer;
+                contentView.wantsLayer = YES;
             });
 
             TextureCreateInfo texCreateInfo = {
@@ -138,18 +122,33 @@ namespace cube
         MetalSwapChain::~MetalSwapChain()
         {
             platform::MacOSUtility::DispatchToMainThreadAndWait([this] {
-                mView = nil;
+                CubeWindow* window = platform::MacOSPlatform::GetWindow();
+                if (window != nil)
+                {
+                    NSView* contentView = window.contentView;
+                    if (contentView.layer == mLayer)
+                    {
+                        contentView.layer = nil;
+                        contentView.wantsLayer = NO;
+                    }
+                }
+                mLayer = nil;
             });
         }
 
         void MetalSwapChain::AcquireNextImage()
         {
-            do
+            while(1)
             {
-                mBackbufferDescriptor = mView.currentRenderPassDescriptor;
-            } while (mBackbufferDescriptor == nil);
+                mCurrentDrawable = [mLayer nextDrawable];
+                if (mCurrentDrawable)
+                {
+                    break;
+                }
 
-            mCurrentDrawable = mView.currentDrawable;
+                CUBE_LOG(Error, MetalSwapChain, "Failed to get next drawable!");
+            }
+
             mBackbufferTexture->UpdateDrawableTexture(mCurrentDrawable.texture);
         }
 
@@ -159,16 +158,12 @@ namespace cube
             [commandBuffer presentDrawable:mCurrentDrawable];
             [commandBuffer commit];
             mCurrentDrawable = nil;
-
-            [mView draw];
         }
 
         void MetalSwapChain::Resize(Uint32 width, Uint32 height)
         {
-            CGSize newSize;
-            newSize.width = width;
-            newSize.height = height;
-            [mView setDrawableSize:newSize];
+            [mLayer setDrawableSize:NSMakeSize(width, height)];
+            [mLayer setFrame:NSMakeRect(0, 0, width, height)];
         }
 
         void MetalSwapChain::SetVsync(bool vsync)

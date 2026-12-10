@@ -23,18 +23,6 @@
 #include "Platform/MacOS/MacOSPlatform.h"
 #include "Platform/MacOS/MacOSUtility.h"
 
-@implementation CubeImGUIMTKView
-
-- (void) drawInMTKView:(MTKView* ) view
-{
-}
-
-- (void) mtkView:(MTKView* ) view drawableSizeWillChange:(CGSize)size
-{
-}
-
-@end
-
 namespace cube
 {
     GAPI* CreateGAPI()
@@ -113,44 +101,51 @@ namespace cube
     {
         if (mImGUIContext.context)
         {
-            // Call Metal_NewFrame at this instead of OnAfterPresent
-            do
-            {
-                mRenderPassDescriptor = mImGUIView.currentRenderPassDescriptor;
-            } while (mRenderPassDescriptor == nil);
-            ImGui_ImplMetal_NewFrame(mRenderPassDescriptor);
+            ImDrawData* drawData = ImGui::GetDrawData();
 
-            mImGUIDrawable = mImGUIView.currentDrawable;
+            gapi::MetalTexture* metalBackbuffer = dynamic_cast<gapi::MetalTexture*>(backbuffer);
+            CHECK(metalBackbuffer);
+
+            // Match the backbuffer texture size.
+            // TODO: Remove this after HiDPI support?
+            id<MTLTexture> backbufferTexture = metalBackbuffer->GetMTLTexture();
+            drawData->FramebufferScale = ImVec2(
+                static_cast<float>(backbufferTexture.width) / drawData->DisplaySize.x,
+                static_cast<float>(backbufferTexture.height) / drawData->DisplaySize.y
+            );
+
+            MTLRenderPassDescriptor* renderPassDescriptor = [[MTLRenderPassDescriptor alloc] init];
+            renderPassDescriptor.colorAttachments[0].texture = metalBackbuffer->GetMTLTexture();
+            renderPassDescriptor.colorAttachments[0].loadAction = MTLLoadActionLoad;
+            renderPassDescriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+            // Call Metal_NewFrame at this point instead of BeginImGUI()
+            // because it needs the render pass descriptor of the current backbuffer.
+            ImGui_ImplMetal_NewFrame(renderPassDescriptor);
 
             id<MTLCommandBuffer> commandBuffer = [mMainDevice->GetMainCommandQueue() commandBuffer];
             commandBuffer.label = @"ImGui command buffer";
 
-            ImDrawData* draw_data = ImGui::GetDrawData();
-
-            static ImVec4 clear_color = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
-            mRenderPassDescriptor.colorAttachments[0].clearColor = MTLClearColorMake(clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w);
-            id <MTLRenderCommandEncoder> renderEncoder = [commandBuffer renderCommandEncoderWithDescriptor:mRenderPassDescriptor];
+            id <MTLRenderCommandEncoder> renderEncoder = [commandBuffer renderCommandEncoderWithDescriptor:renderPassDescriptor];
             [renderEncoder pushDebugGroup:@"Dear ImGui rendering"];
-            ImGui_ImplMetal_RenderDrawData(draw_data, commandBuffer, renderEncoder);
+            ImGui_ImplMetal_RenderDrawData(drawData, commandBuffer, renderEncoder);
             [renderEncoder popDebugGroup];
             [renderEncoder endEncoding];
 
-            [commandBuffer presentDrawable:mImGUIDrawable];
             [commandBuffer commit];
         }
     }
 
     void GAPI_Metal::OnAfterPresent()
     {
+    }
+
+    void GAPI_Metal::BeginImGUI()
+    {
         if (mImGUIContext.context)
         {
-            mImGUIDrawable = nil;
-            [mImGUIView draw];
-
-            // Does not call Metal_NewFrame at this point because currentRenderPassDescriptor
-            // in MTKView block the process until available.
-            platform::MacOSUtility::DispatchToMainThreadAndWait([this] {
-                ImGui_ImplOSX_NewFrame(mImGUIView);
+            platform::MacOSUtility::DispatchToMainThreadAndWait([] {
+                ImGui_ImplOSX_NewFrame(platform::MacOSPlatform::GetWindow().contentView);
             });
         }
     }
@@ -222,7 +217,7 @@ namespace cube
 
     SharedPtr<gapi::SwapChain> GAPI_Metal::CreateSwapChain(const gapi::SwapChainCreateInfo& info)
     {
-        return std::make_shared<gapi::MetalSwapChain>(*mMainDevice, mImGUIView, info);
+        return std::make_shared<gapi::MetalSwapChain>(*mMainDevice, info);
     }
 
     SharedPtr<gapi::BLAS> GAPI_Metal::CreateBLAS(const gapi::BLASCreateInfo& createInfo)
@@ -274,23 +269,9 @@ namespace cube
             (void*)(imGUIInfo.userData)
         );
 
-        platform::MacOSUtility::DispatchToMainThreadAndWait([this] {
-            CubeWindow* window = platform::MacOSPlatform::GetWindow();
-            NSRect windowFrame = window.contentView.bounds;
-            mImGUIView = [[CubeImGUIMTKView alloc]
-                initWithFrame:windowFrame
-                device:mMainDevice->GetMTLDevice()
-            ];
-            mImGUIView.delegate = mImGUIView;
-            mImGUIView.paused = YES;
-            mImGUIView.enableSetNeedsDisplay = NO;
-            mImGUIView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-            mImGUIView.layer.opaque = NO;
-            [window.contentView addSubview:mImGUIView];
-        });
-
-        platform::MacOSUtility::DispatchToMainThreadAndWait([this] {
-            ImGui_ImplOSX_Init(mImGUIView);
+        platform::MacOSUtility::DispatchToMainThreadAndWait([] {
+            // Use the content view of the main window for ImGUI event handling.
+            ImGui_ImplOSX_Init(platform::MacOSPlatform::GetWindow().contentView);
 
             // Override ImeDataFn to ensure it runs in main thread. It is called from text input
             // and calls UI-related methods (NSTextInputContext).
@@ -310,13 +291,6 @@ namespace cube
         });
 
         ImGui_ImplMetal_Init(mMainDevice->GetMTLDevice());
-
-        // Start new frame before starting ImGUI loop in Engine class
-        mRenderPassDescriptor = mImGUIView.currentRenderPassDescriptor;
-        ImGui_ImplMetal_NewFrame(mImGUIView.currentRenderPassDescriptor);
-        platform::MacOSUtility::DispatchToMainThreadAndWait([this] {
-            ImGui_ImplOSX_NewFrame(mImGUIView);
-        });
     }
 
     void GAPI_Metal::ShutdownImGUI(const ImGUIContext& imGUIInfo)
@@ -329,8 +303,6 @@ namespace cube
 
         // Wait until the main queue will flush.
         platform::MacOSUtility::DispatchToMainThreadAndWait([] {});
-
-        mImGUIView = nil;
 
         ImGui_ImplMetal_Shutdown();
         ImGui_ImplOSX_Shutdown();

@@ -4,10 +4,6 @@
 
 #include "GAPI.h"
 
-@interface CubeImGUIMTKView : MTKView <MTKViewDelegate>
-
-@end
-
 namespace cube
 {
     class MetalDevice;
@@ -35,6 +31,7 @@ namespace cube
         virtual void OnBeforePresent(gapi::Texture* backbuffer) override;
         virtual void OnAfterPresent() override;
 
+        virtual void BeginImGUI() override;
         virtual void BeginRenderingFrame() override;
         virtual void EndRenderingFrame() override;
         virtual void WaitAllGPUSync() override;
@@ -65,11 +62,8 @@ namespace cube
 
         Vector<MetalDevice*> mDevices;
         MetalDevice* mMainDevice;
-        MTLRenderPassDescriptor* mRenderPassDescriptor;
 
         ImGUIContext mImGUIContext;
-        CubeImGUIMTKView* mImGUIView;
-        id<CAMetalDrawable> mImGUIDrawable;
 
         UniquePtr<gapi::MetalShaderParameterHelper> mShaderParameterHelper;
 

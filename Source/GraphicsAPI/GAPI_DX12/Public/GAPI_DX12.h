@@ -27,6 +27,8 @@ namespace cube
         virtual void OnBeforePresent(gapi::Texture* backbuffer) override;
         virtual void OnAfterPresent() override;
 
+        virtual void BeginImGUI() override;
+
         virtual void BeginRenderingFrame() override;
         virtual void EndRenderingFrame() override;
         virtual void WaitAllGPUSync() override;

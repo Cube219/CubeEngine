@@ -202,6 +202,11 @@ namespace cube
         mTextureViewer.OnLoopImGUI();
     }
 
+    void Renderer::BeginImGUI()
+    {
+        mGAPI->BeginImGUI();
+    }
+
     void Renderer::RenderAndPresent()
     {
         mCurrentRenderingFrame++;

@@ -73,6 +73,7 @@ namespace cube
         virtual void OnBeforePresent(gapi::Texture* backbuffer) = 0;
         virtual void OnAfterPresent() = 0;
 
+        virtual void BeginImGUI() = 0;
         virtual void BeginRenderingFrame() = 0;
         virtual void EndRenderingFrame() = 0;
         virtual void WaitAllGPUSync() = 0;

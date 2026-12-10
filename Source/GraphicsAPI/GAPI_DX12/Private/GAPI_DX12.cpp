@@ -240,6 +240,10 @@ namespace cube
 
     void GAPI_DX12::OnAfterPresent()
     {
+    }
+
+    void GAPI_DX12::BeginImGUI()
+    {
         if (mImGUIContext.context)
         {
             ImGui_ImplDX12_NewFrame();
@@ -414,10 +418,6 @@ namespace cube
         };
         initInfo.UserData = mMainDevice;
         ImGui_ImplDX12_Init(&initInfo);
-
-        // Start new frame before starting ImGUI loop in Engine class
-        ImGui_ImplDX12_NewFrame();
-        ImGui_ImplWin32_NewFrame();
     }
 
     void GAPI_DX12::ShutdownImGUI(const ImGUIContext& imGUIInfo)

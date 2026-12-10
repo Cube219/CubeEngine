@@ -75,7 +75,7 @@ target_link_libraries(CE-GAPI_Metal
         "-framework AppKit"
         "-framework GameController"
         "-framework Metal"
-        "-framework MetalKit"
+        "-framework QuartzCore"
         imgui
         CE-GAPI
         CE-GAPI_Base

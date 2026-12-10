@@ -190,6 +190,7 @@ namespace cube
         CameraSystem::OnLoop(deltaTimeSec);
         StatsSystem::OnLoop(deltaTimeSec);
 
+        mRenderer->BeginImGUI();
         LoopImGUI();
 
         if (mScene)

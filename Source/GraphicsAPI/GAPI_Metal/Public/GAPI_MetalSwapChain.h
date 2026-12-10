@@ -6,10 +6,6 @@
 #include "GAPI_MetalTexture.h"
 #include "GAPI_SwapChain.h"
 
-@interface CubeMTKView : MTKView <MTKViewDelegate>
-
-@end
-
 namespace cube
 {
     class MetalDevice;
@@ -51,7 +47,7 @@ namespace cube
         class MetalSwapChain : public SwapChain
         {
         public:
-            MetalSwapChain(MetalDevice& device, CubeImGUIMTKView* imGUIView, const SwapChainCreateInfo& createInfo);
+            MetalSwapChain(MetalDevice& device, const SwapChainCreateInfo& createInfo);
             virtual ~MetalSwapChain();
 
             virtual void AcquireNextImage() override;
@@ -68,8 +64,7 @@ namespace cube
         private:
             MetalDevice& mDevice;
 
-            CubeMTKView* mView;
-            MTLRenderPassDescriptor* mBackbufferDescriptor;
+            CAMetalLayer* mLayer;
             id<CAMetalDrawable> mCurrentDrawable;
             SharedPtr<MetalBackbufferTexture> mBackbufferTexture;
         };
