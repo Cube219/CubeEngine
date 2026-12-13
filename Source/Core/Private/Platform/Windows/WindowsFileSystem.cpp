@@ -228,11 +228,22 @@ namespace cube
             return readBufferSize;
         }
 
-        void WindowsFile::Write(void* pWriteBuffer, Uint64 bufferSize)
+        void WindowsFile::Write(void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting)
         {
             DWORD writtenSize;
             BOOL res = WriteFile(mFileHandle, pWriteBuffer, (DWORD)bufferSize, &writtenSize, nullptr);
             CHECK_FORMAT(res, "Failed to write the file. (ErrorCode: {0})", GetLastError());
+
+            if (bufferSize > 0 && truncateAfterWriting)
+            {
+                Truncate();
+            }
+        }
+
+        void WindowsFile::Truncate()
+        {
+            BOOL res = SetEndOfFile(mFileHandle);
+            CHECK_FORMAT(res, "Failed to truncate the file. (ErrorCode: {0})", GetLastError());
         }
 
         bool WindowsFileSystem::IsExist(const FilePath& path)
@@ -271,6 +282,24 @@ namespace cube
             FindClose(handle);
 
             return res;
+        }
+
+        bool WindowsFileSystem::MakeDirectory(const FilePath& path)
+        {
+            if (IsDirectory(path))
+            {
+                return true;
+            }
+
+            BOOL res = ::CreateDirectoryW(path.GetNativePath().data(), NULL);
+            if (res == FALSE)
+            {
+                DWORD err = GetLastError();
+                CUBE_LOG(Warning, WindowsFileSystem, "Failed to create a directory. ({0}) (ErrorCode: {1})", path.ToString(), err);
+                return false;
+            }
+
+            return true;
         }
 
         FilePath WindowsFileSystem::GetCurrentDirectoryPath()

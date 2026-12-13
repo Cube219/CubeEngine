@@ -13,6 +13,7 @@
 #include "Scene/Scene.h"
 #include "Systems/CameraSystem.h"
 #include "Systems/ModelLoaderSystem.h"
+#include "Systems/ResourceCacheSystem.h"
 #include "Systems/StatsSystem.h"
 
 namespace cube
@@ -28,6 +29,7 @@ namespace cube
     bool Engine::mImGUIShowDemoWindow = true;
 
     platform::FilePath Engine::mRootDirectoryPath;
+    platform::FilePath Engine::mResourcesDirectoryPath;
     platform::FilePath Engine::mShaderDirectoryPath;
 
     HashMap<AnsiString, AnsiString> Engine::mCommandLineArgs;
@@ -125,6 +127,7 @@ namespace cube
         CUBE_LOG(Info, Engine, "Using GAPI {}.", GAPINameToString(initInfo.gapi));
         mRenderer->Initialize(initInfo.gapi, mImGUIContext);
 
+        ResourceCacheSystem::Initialize();
         StatsSystem::Initialize();
         ModelLoaderSystem::Initialize();
         CameraSystem::Initialize();
@@ -149,6 +152,7 @@ namespace cube
         CameraSystem::Shutdown();
         ModelLoaderSystem::Shutdown();
         StatsSystem::Shutdown();
+        ResourceCacheSystem::Shutdown();
 
         mRenderer->Shutdown(mImGUIContext);
         mRenderer = nullptr;
@@ -300,7 +304,8 @@ namespace cube
 
     void Engine::SetOtherDirectories()
     {
-        mShaderDirectoryPath = mRootDirectoryPath / CUBE_T("Resources/Shaders");
+        mResourcesDirectoryPath = mRootDirectoryPath / CUBE_T("Resources");
+        mShaderDirectoryPath = mResourcesDirectoryPath / CUBE_T("Shaders");
     }
 
     void Engine::ParseCommandLineArgs(int argc, const char** argv)

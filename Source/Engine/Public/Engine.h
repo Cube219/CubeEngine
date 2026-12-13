@@ -38,6 +38,7 @@ namespace cube
         static Renderer* GetRenderer() { return mRenderer.get(); }
 
         CUBE_ENGINE_EXPORT static const platform::FilePath& GetRootDirectoryPath() { return mRootDirectoryPath; }
+        static const platform::FilePath& GetResourcesDirectoryPath() { return mResourcesDirectoryPath; }
         CUBE_ENGINE_EXPORT static const platform::FilePath& GetShaderDirectoryPath() { return mShaderDirectoryPath; }
 
         CUBE_ENGINE_EXPORT static AnsiStringView GetCommandLineParam(AnsiStringView name);
@@ -71,6 +72,7 @@ namespace cube
         static bool mImGUIShowDemoWindow;
 
         static platform::FilePath mRootDirectoryPath;
+        static platform::FilePath mResourcesDirectoryPath;
         static platform::FilePath mShaderDirectoryPath;
 
         static HashMap<AnsiString, AnsiString> mCommandLineArgs;
