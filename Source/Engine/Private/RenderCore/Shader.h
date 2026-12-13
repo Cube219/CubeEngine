@@ -2,6 +2,7 @@
 
 #include "EngineHeader.h"
 
+#include "DateTime.h"
 #include "GAPI_Shader.h"
 
 namespace cube
@@ -37,7 +38,7 @@ namespace cube
     {
         bool isGeneratedShader = false;
         platform::FilePath path;
-        Time lastModifiedTimes = 0;
+        DateTime lastModifiedTimes;
     };
 
     class Shader

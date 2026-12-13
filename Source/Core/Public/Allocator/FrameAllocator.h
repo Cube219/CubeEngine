@@ -196,6 +196,23 @@ namespace cube
         std::source_location mLocation;
     };
 
+    struct FrameBlob
+    {
+        FrameBlob(Uint64 size)
+        {
+            allocation = GetMyThreadFrameAllocator().Allocate(size);
+        }
+        ~FrameBlob()
+        {
+            GetMyThreadFrameAllocator().Free(allocation);
+        }
+
+        FrameBlob(const FrameBlob& other) = delete;
+        FrameBlob& operator=(const FrameBlob& rhs) = delete;
+
+        void* allocation;
+    };
+
     // Define strings with frame allocator
     template <typename Char>
     using TFrameString = std::basic_string<Char, std::char_traits<Char>, FrameAllocator::StdAllocator<Char>>;

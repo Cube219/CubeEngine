@@ -97,13 +97,16 @@ namespace cube
             string_internal::ToStringView(v);
         };
 
+    template <StringViewable Src>
+    using StringViewableCharacter = typename decltype(string_internal::ToStringView(std::declval<Src>()))::value_type;
+
     template <typename T1, typename T2>
     concept SameStringViewable =
         StringViewable<T1> &&
         StringViewable<T2> &&
         std::is_same_v<
-            typename decltype(ToStringView(std::declval<T1>()))::value_type,
-            typename decltype(ToStringView(std::declval<T2>()))::value_type
+            StringViewableCharacter<T1>,
+            StringViewableCharacter<T2>
         >;
 
     namespace string_internal
@@ -164,9 +167,48 @@ namespace cube
             }
         };
 
-        // C-style string, std::string and std::string_view
+        // Same string character.
         template <StringType DstString, StringViewable SrcStringViewable>
-            requires (!SameStringViewable<DstString, SrcStringViewable>)
+            requires SameStringViewable<DstString, SrcStringViewable>
+        struct Converter<DstString, SrcStringViewable>
+        {
+            static constexpr bool Available = true;
+            static constexpr bool NeedConvert = false;
+
+            static void ConvertAndAppend(DstString& dst, const SrcStringViewable& src)
+            {
+                auto srcStringView = string_internal::ToStringView(src);
+
+                dst.append(srcStringView.begin(), srcStringView.end());
+            }
+        };
+
+        // Ansi -> UTF-8
+        template <StringType DstString, StringViewable SrcStringViewable>
+            requires
+                (!SameStringViewable<DstString, SrcStringViewable>) &&
+                std::same_as<typename DstString::value_type, U8Character> && std::same_as<StringViewableCharacter<SrcStringViewable>, AnsiCharacter>
+        struct Converter<DstString, SrcStringViewable>
+        {
+            static constexpr bool Available = true;
+            static constexpr bool NeedConvert = true;
+
+            static void ConvertAndAppend(DstString& dst, const SrcStringViewable& src)
+            {
+                auto srcStringView = string_internal::ToStringView(src);
+
+                for (AnsiCharacter ch : srcStringView)
+                {
+                    dst.push_back(static_cast<U8Character>(ch));
+                }
+            }
+        };
+
+        // Different string character.
+        template <StringType DstString, StringViewable SrcStringViewable>
+            requires
+                (!SameStringViewable<DstString, SrcStringViewable>) &&
+                (!std::same_as<typename DstString::value_type, U8Character> || !std::same_as<StringViewableCharacter<SrcStringViewable>, AnsiCharacter>)
         struct Converter<DstString, SrcStringViewable>
         {
             static constexpr bool Available = true;
@@ -188,20 +230,6 @@ namespace cube
                     int size = string_internal::ConvertCodeAndMove(srcCurrent, tempBuffer);
                     dst.append(tempBuffer, size);
                 }
-            }
-        };
-
-        // Same string type. Specialize it to avoid static assert error.
-        template <StringType DstString, StringViewable SrcStringViewable>
-            requires SameStringViewable<DstString, SrcStringViewable>
-        struct Converter<DstString, SrcStringViewable>
-        {
-            static constexpr bool Available = true;
-            static constexpr bool NeedConvert = false;
-
-            static void ConvertAndAppend(DstString& dst, const SrcStringViewable& src)
-            {
-                dst = src;
             }
         };
     } // namespace string_internal

@@ -41,7 +41,7 @@ namespace cube
             ShaderFileInfo& fileInfo = outFileInfos.back();
             fileInfo.isGeneratedShader = true;
             fileInfo.path = Engine::GetShaderDirectoryPath() / CUBE_T("MaterialShaderCode_gen.slang");
-            fileInfo.lastModifiedTimes = 0;
+            fileInfo.lastModifiedTimes = DateTime();
 
             FrameAnsiString ansiCode = String_Convert<FrameAnsiString>(materialShaderCode);
             outCodes.push_back(Blob(ansiCode.data(), ansiCode.size()));

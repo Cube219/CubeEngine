@@ -223,7 +223,7 @@ namespace cube
             return mSize;
         }
 
-        Time MacOSFile::GetWriteTime() const
+        DateTime MacOSFile::GetWriteTime() const
         { @autoreleasepool {
             NSError* error;
 
@@ -231,15 +231,16 @@ namespace cube
             if (attributes == nil)
             {
                 CUBE_LOG(Warning, MacOSFile, "Failed to get the write time. ({0})", [[error localizedDescription] UTF8String]);
-                return Time();
+                return DateTime();
             }
 
             NSDate* modificationDate = [attributes fileModificationDate];
             if (modificationDate != nil)
             {
-                return (Uint64)[modificationDate timeIntervalSince1970];
+                const double secondsSinceEpoch = [modificationDate timeIntervalSince1970];
+                return DateTime(static_cast<Int64>(secondsSinceEpoch * 1000.0));
             }
-            return Time();
+            return DateTime();
         }}
 
         void MacOSFile::SetFilePointer(Uint64 offset)
@@ -282,7 +283,7 @@ namespace cube
             return readData.length;
         }}
 
-        void MacOSFile::Write(void* pWriteBuffer, Uint64 bufferSize)
+        void MacOSFile::Write(const void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting)
         { @autoreleasepool {
             NSError* error;
             if (![mFileHandle writeData:[NSData dataWithBytes:pWriteBuffer length:bufferSize] error:&error])
@@ -291,6 +292,22 @@ namespace cube
             }
 
             mCurrentOffset += bufferSize;
+
+            if (truncateAfterWriting)
+            {
+                Truncate();
+            }
+        }}
+
+        void MacOSFile::Truncate()
+        { @autoreleasepool {
+            NSError* error;
+            if (![mFileHandle truncateAtOffset:mCurrentOffset error:&error])
+            {
+                CHECK_FORMAT(false, "Failed to truncate the file. ({0})", [[error localizedDescription] UTF8String]);
+            }
+
+            mSize = mCurrentOffset;
         }}
 
         bool MacOSFileSystem::IsExist(const FilePath& path)
@@ -329,6 +346,29 @@ namespace cube
 
             return result;
         }
+
+        bool MacOSFileSystem::MakeDirectory(const FilePath& path)
+        { @autoreleasepool {
+            if (IsDirectory(path))
+            {
+                return true;
+            }
+
+            NSError* error;
+            BOOL res = [[NSFileManager defaultManager]
+                createDirectoryAtPath:path.GetNativePath()
+                withIntermediateDirectories:NO
+                attributes:nil
+                error:&error
+            ];
+            if (!res)
+            {
+                CUBE_LOG(Warning, MacOSFileSystem, "Failed to create a directory. ({0}) ({1})", path.ToString(), [[error localizedDescription] UTF8String]);
+                return false;
+            }
+
+            return true;
+        }}
 
         FilePath MacOSFileSystem::GetCurrentDirectoryPath()
         {

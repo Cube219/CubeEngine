@@ -12,6 +12,7 @@
 #include "Platform/Platform.h"
 #include "Platform/PlatformDebug.h"
 #include "RenderSystem.h"
+#include "ResourceCacheSystem.h"
 #include "Scene/Scene.h"
 #include "StatsSystem.h"
 
@@ -27,6 +28,7 @@ namespace cube
     bool Engine::mImGUIShowDemoWindow = true;
 
     platform::FilePath Engine::mRootDirectoryPath;
+    platform::FilePath Engine::mResourcesDirectoryPath;
     platform::FilePath Engine::mShaderDirectoryPath;
 
     HashMap<AnsiString, AnsiString> Engine::mCommandLineArgs;
@@ -120,6 +122,7 @@ namespace cube
             ImPlot::StyleColorsDark();
         }
 
+        ResourceCacheSystem::Initialize();
         RenderSystem::Initialize({
             .gapiName = initInfo.gapi,
             .imGUIContext = mImGUIContext,
@@ -149,8 +152,8 @@ namespace cube
         CameraSystem::Shutdown();
         ModelLoaderSystem::Shutdown();
         StatsSystem::Shutdown();
-
         RenderSystem::Shutdown();
+        ResourceCacheSystem::Shutdown();
 
         if (mDrawImGUI)
         {
@@ -301,7 +304,8 @@ namespace cube
 
     void Engine::SetOtherDirectories()
     {
-        mShaderDirectoryPath = mRootDirectoryPath / CUBE_T("Resources/Shaders");
+        mResourcesDirectoryPath = mRootDirectoryPath / CUBE_T("Resources");
+        mShaderDirectoryPath = mResourcesDirectoryPath / CUBE_T("Shaders");
     }
 
     void Engine::ParseCommandLineArgs(int argc, const char** argv)

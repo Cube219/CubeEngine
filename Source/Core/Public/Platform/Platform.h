@@ -8,6 +8,7 @@
 #include "Mouse.h"
 #include "Platform/DLib.h"
 #include "Platform/FileSystem.h"
+#include "DateTime.h"
 
 namespace cube
 {
@@ -52,6 +53,8 @@ namespace cube
             static Int32 GetWindowPositionY() { NOT_IMPLEMENTED() return 0; }
 
             static SharedPtr<BaseDLib> LoadDLib(const BaseFilePath& path) { NOT_IMPLEMENTED() return nullptr; }
+
+            static DateTime GetCurrentTime() { NOT_IMPLEMENTED() return DateTime(); }
 
             static Event<void(KeyCode)>& GetKeyDownEvent() { return mKeyDownEvent; }
             static Event<void(KeyCode)>& GetKeyUpEvent() { return mKeyUpEvent; }

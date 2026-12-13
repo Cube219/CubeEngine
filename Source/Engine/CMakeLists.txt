@@ -72,6 +72,8 @@ set(PRIVATE_FILES
     Private/CameraSystem.h
     Private/RenderSystem.cpp
     Private/RenderSystem.h
+    Private/ResourceCacheSystem.cpp
+    Private/ResourceCacheSystem.h
     Private/StatsSystem.cpp
     Private/StatsSystem.h
     Private/Engine.cpp

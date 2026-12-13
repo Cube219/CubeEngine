@@ -5,6 +5,7 @@ set(TEST_FILES
     MatrixTest.cpp
     MatrixUtilityTest.cpp
     QuaternionTest.cpp
+    DateTimeTest.cpp
 )
 
 add_executable(CE-Tests ${TEST_FILES})

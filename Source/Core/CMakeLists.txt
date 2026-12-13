@@ -26,6 +26,7 @@ set(PUBLIC_FILES
     Public/CoreHeader.h
     Public/CubeMath.h
     Public/CubeString.h
+    Public/DateTime.h
     Public/Defines.h
     Public/Event.h
     Public/Flags.h
@@ -36,6 +37,8 @@ set(PUBLIC_FILES
     Public/MatrixUtility.h
     Public/Mouse.h
     Public/Quaternion.h
+    Public/StringUtils.h
+    Public/TOML.h
     Public/Types.h
     Public/Vector.h
 )
@@ -53,6 +56,7 @@ set(PRECOMPILE_HEADER_FILES
     Public/Blob.h
     Public/CubeMath.h
     Public/CubeString.h
+    Public/DateTime.h
     Public/Defines.h
     Public/Event.h
     Public/Flags.h
@@ -62,6 +66,7 @@ set(PRECOMPILE_HEADER_FILES
     Public/MatrixUtility.h
     Public/Mouse.h
     Public/Quaternion.h
+    Public/StringUtils.h
     Public/Types.h
     Public/Vector.h
 )
@@ -140,6 +145,7 @@ target_compile_definitions(CE-Core
 target_link_libraries(CE-Core
     PUBLIC
         fmt::fmt
+        tomlplusplus::tomlplusplus
 )
 if(PLATFORM_WINDOWS)
     target_link_libraries(CE-Core

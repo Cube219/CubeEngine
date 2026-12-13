@@ -265,6 +265,22 @@ namespace cube
             return res;
         }
 
+        Int64 WindowsPlatform::ConvertFILETIMEToUnixMilliseconds(const FILETIME& time)
+        {
+            const Int64 ticks100ns = (Uint64(time.dwHighDateTime) << (sizeof(DWORD) * 8)) | time.dwLowDateTime;
+            // 116444736000000000: 100-nanosecond intervals between 1601-01-01 and 1970-01-01. (UTC)
+            const Int64 unixTicks100ns = ticks100ns - 116444736000000000LL;
+            return unixTicks100ns / 10000LL;
+        }
+
+        DateTime WindowsPlatform::GetCurrentTime()
+        {
+            FILETIME time;
+            GetSystemTimeAsFileTime(&time);
+
+            return DateTime(ConvertFILETIMEToUnixMilliseconds(time));
+        }
+
         HINSTANCE WindowsPlatform::GetInstance()
         {
             return mInstance;

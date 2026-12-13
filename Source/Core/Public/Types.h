@@ -76,12 +76,8 @@ namespace cube
     template <typename Key, typename Value>
     using MultiMap = std::multimap<Key, Value>;
 
-    template <typename Key, typename Value>
-    using HashMap = std::unordered_map<Key, Value>;
-
-    // Currently just copy OS-specific time data because it is used for comparison only.
-    // Modify it if detail time data is needed.
-    using Time = Uint64;
+    template <typename Key, typename Value, typename Hash = std::hash<Key>, typename KeyEqual = std::equal_to<Key>>
+    using HashMap = std::unordered_map<Key, Value, Hash, KeyEqual>;
 
     template <typename T>
     inline void RemoveDuplicates(Vector<T>& vec)

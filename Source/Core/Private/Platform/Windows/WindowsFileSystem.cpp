@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "Checker.h"
+#include "Platform/Windows/WindowsPlatform.h"
 #include "Platform/Windows/WindowsString.h"
 
 namespace cube
@@ -188,16 +189,14 @@ namespace cube
             return size_LI.QuadPart;
         }
 
-        Time WindowsFile::GetWriteTime() const
+        DateTime WindowsFile::GetWriteTime() const
         {
             FILETIME writeTime;
 
             BOOL res = GetFileTime(mFileHandle, NULL, NULL, &writeTime);
             CHECK_FORMAT(res, "Failed to get file write time. (ErrorCode: {0})", GetLastError());
 
-            Uint64 low = writeTime.dwLowDateTime;
-            Uint64 high = writeTime.dwHighDateTime;
-            return (high << (sizeof(DWORD) * 8)) | low;
+            return DateTime(WindowsPlatform::ConvertFILETIMEToUnixMilliseconds(writeTime));
         }
 
         void WindowsFile::SetFilePointer(Uint64 offset)
@@ -228,11 +227,22 @@ namespace cube
             return readBufferSize;
         }
 
-        void WindowsFile::Write(void* pWriteBuffer, Uint64 bufferSize)
+        void WindowsFile::Write(const void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting)
         {
             DWORD writtenSize;
             BOOL res = WriteFile(mFileHandle, pWriteBuffer, (DWORD)bufferSize, &writtenSize, nullptr);
             CHECK_FORMAT(res, "Failed to write the file. (ErrorCode: {0})", GetLastError());
+
+            if (truncateAfterWriting)
+            {
+                Truncate();
+            }
+        }
+
+        void WindowsFile::Truncate()
+        {
+            BOOL res = SetEndOfFile(mFileHandle);
+            CHECK_FORMAT(res, "Failed to truncate the file. (ErrorCode: {0})", GetLastError());
         }
 
         bool WindowsFileSystem::IsExist(const FilePath& path)
@@ -271,6 +281,24 @@ namespace cube
             FindClose(handle);
 
             return res;
+        }
+
+        bool WindowsFileSystem::MakeDirectory(const FilePath& path)
+        {
+            if (IsDirectory(path))
+            {
+                return true;
+            }
+
+            BOOL res = ::CreateDirectoryW(path.GetNativePath().data(), NULL);
+            if (res == FALSE)
+            {
+                DWORD err = GetLastError();
+                CUBE_LOG(Warning, WindowsFileSystem, "Failed to create a directory. ({0}) (ErrorCode: {1})", path.ToString(), err);
+                return false;
+            }
+
+            return true;
         }
 
         FilePath WindowsFileSystem::GetCurrentDirectoryPath()

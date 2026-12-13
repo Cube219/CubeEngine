@@ -5,6 +5,7 @@
 #include "CoreHeader.h"
 #include "Platform/FileSystem.h"
 #include "Platform/Windows/WindowsString.h"
+#include "DateTime.h"
 
 #include <Windows.h>
 
@@ -56,13 +57,14 @@ namespace cube
             // === Base member functions ===
         public:
             Uint64 GetFileSize() const;
-            Time GetWriteTime() const;
+            DateTime GetWriteTime() const;
 
             void SetFilePointer(Uint64 offset);
             void MoveFilePointer(Int64 distance);
 
             Uint64 Read(void* pReadBuffer, Uint64 bufferSizeToRead);
-            void Write(void* pWriteBuffer, Uint64 bufferSize);
+            void Write(const void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting = false);
+            void Truncate();
             // === Base member functions ===
 
         public:
@@ -81,6 +83,7 @@ namespace cube
             static bool IsDirectory(const FilePath& path);
             static bool IsFile(const FilePath& path);
             static Vector<String> GetList(const FilePath& directoryPath);
+            static bool MakeDirectory(const FilePath& path);
 
             static FilePath GetCurrentDirectoryPath();
             static Character GetSeparator();

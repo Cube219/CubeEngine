@@ -3,7 +3,9 @@
 #ifdef CUBE_PLATFORM_MACOS
 
 #include "CoreHeader.h"
+
 #include "Platform/Platform.h"
+#include "DateTime.h"
 
 #ifdef __OBJC__
 #include <AppKit/AppKit.h>
@@ -72,6 +74,8 @@ namespace cube
             static Int32 GetWindowPositionY();
 
             static SharedPtr<MacOSDLib> LoadDLib(const FilePath& path);
+            static DateTime GetCurrentTime();
+
             // === Base member functions ===
 
 #ifdef __OBJC__

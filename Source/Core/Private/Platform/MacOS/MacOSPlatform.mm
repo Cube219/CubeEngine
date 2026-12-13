@@ -605,6 +605,12 @@ namespace cube
             return res;
         }
 
+        DateTime MacOSPlatform::GetCurrentTime()
+        { @autoreleasepool {
+            const double secondsSinceEpoch = [[NSDate date] timeIntervalSince1970];
+            return DateTime(static_cast<Int64>(secondsSinceEpoch * 1000.0));
+        }}
+
         CubeWindow* MacOSPlatform::GetWindow()
         {
             return mWindow;

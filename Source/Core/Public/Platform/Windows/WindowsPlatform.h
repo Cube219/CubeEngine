@@ -7,7 +7,11 @@
 
 #include <Windows.h>
 
+// GetCurrentTime is defined in Windows.h.
+#undef GetCurrentTime
+
 #include "Platform/Windows/WindowsString.h"
+#include "DateTime.h"
 
 namespace cube
 {
@@ -48,12 +52,15 @@ namespace cube
             static Int32 GetWindowPositionY();
 
             static SharedPtr<WindowsDLib> LoadDLib(const FilePath& path);
+            static DateTime GetCurrentTime();
             // === Base member functions ===
 
         public:
             static HINSTANCE GetInstance();
             static HWND GetWindow();
             static void SetImGUIWndProcFunction(const std::function<LRESULT(HWND, UINT, WPARAM, LPARAM)>& function);
+
+            static Int64 ConvertFILETIMEToUnixMilliseconds(const FILETIME& time);
 
         private:
             friend LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);

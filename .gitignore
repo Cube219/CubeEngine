@@ -466,7 +466,8 @@ build-*/
 # Binary folder
 Binaries/
 
-# Model resources
+# Resources
+Resources/.cache/
 Resources/Models/*
 !Resources/Models/FetchDefaultModels.bat
 !Resources/Models/FetchDefaultModels.sh
