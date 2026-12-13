@@ -62,7 +62,8 @@ namespace cube
             void MoveFilePointer(Int64 distance);
 
             Uint64 Read(void* pReadBuffer, Uint64 bufferSizeToRead);
-            void Write(void* pWriteBuffer, Uint64 bufferSize);
+            void Write(void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting = false);
+            void Truncate();
             // === Base member functions ===
 
         public:
@@ -81,6 +82,7 @@ namespace cube
             static bool IsDirectory(const FilePath& path);
             static bool IsFile(const FilePath& path);
             static Vector<String> GetList(const FilePath& directoryPath);
+            static bool MakeDirectory(const FilePath& path);
 
             static FilePath GetCurrentDirectoryPath();
             static Character GetSeparator();

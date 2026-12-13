@@ -282,7 +282,7 @@ namespace cube
             return readData.length;
         }}
 
-        void MacOSFile::Write(void* pWriteBuffer, Uint64 bufferSize)
+        void MacOSFile::Write(void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting)
         { @autoreleasepool {
             NSError* error;
             if (![mFileHandle writeData:[NSData dataWithBytes:pWriteBuffer length:bufferSize] error:&error])
@@ -291,6 +291,20 @@ namespace cube
             }
 
             mCurrentOffset += bufferSize;
+
+            if (bufferSize > 0 && truncateAfterWriting)
+            {
+                Truncate();
+            }
+        }}
+
+        void MacOSFile::Truncate()
+        { @autoreleasepool {
+            NSError* error;
+            if (![mFileHandle truncateAtOffset:mCurrentOffset error:&error])
+            {
+                CHECK_FORMAT(false, "Failed to truncate the file. ({0})", [[error localizedDescription] UTF8String]);
+            }
         }}
 
         bool MacOSFileSystem::IsExist(const FilePath& path)
@@ -329,6 +343,29 @@ namespace cube
 
             return result;
         }
+
+        bool MacOSFileSystem::MakeDirectory(const FilePath& path)
+        { @autoreleasepool {
+            if (IsDirectory(path))
+            {
+                return true;
+            }
+
+            NSError* error;
+            BOOL res = [[NSFileManager defaultManager]
+                createDirectoryAtPath:path.GetNativePath()
+                withIntermediateDirectories:NO
+                attributes:nil
+                error:&error
+            ];
+            if (!res)
+            {
+                CUBE_LOG(Warning, MacOSFileSystem, "Failed to create a directory. ({0}) ({1})", path.ToString(), [[error localizedDescription] UTF8String]);
+                return false;
+            }
+
+            return true;
+        }}
 
         FilePath MacOSFileSystem::GetCurrentDirectoryPath()
         {

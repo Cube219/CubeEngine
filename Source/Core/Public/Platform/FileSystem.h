@@ -58,7 +58,8 @@ namespace cube
             void MoveFilePointer(Int64 distance) { NOT_IMPLEMENTED() }
 
             Uint64 Read(void* pReadBuffer, Uint64 bufferSizeToRead) { NOT_IMPLEMENTED() return 0; }
-            void Write(void* pWriteBuffer, Uint64 bufferSize) { NOT_IMPLEMENTED() }
+            void Write(void* pWriteBuffer, Uint64 bufferSize, bool truncateAfterWriting = false) { NOT_IMPLEMENTED() }
+            void Truncate() { NOT_IMPLEMENTED() }
 
         protected:
             friend class BaseFileSystem;
@@ -74,6 +75,7 @@ namespace cube
             static bool IsDirectory(const BaseFilePath& path) { NOT_IMPLEMENTED() return false; }
             static bool IsFile(const BaseFilePath& path) { NOT_IMPLEMENTED() return false; }
             static Vector<String> GetList(const BaseFilePath& directoryPath) { NOT_IMPLEMENTED() return {}; }
+            static bool MakeDirectory(const BaseFilePath& path) { NOT_IMPLEMENTED() return false; }
 
             static BaseFilePath GetCurrentDirectoryPath() { NOT_IMPLEMENTED() return {}; }
             static Character GetSeparator() { NOT_IMPLEMENTED() return {}; }

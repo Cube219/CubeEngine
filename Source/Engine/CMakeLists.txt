@@ -70,6 +70,8 @@ set(PRIVATE_FILES
     Private/Systems/ModelLoader/ObjModelLoader.h
     Private/Systems/ModelLoaderSystem.cpp
     Private/Systems/ModelLoaderSystem.h
+    Private/Systems/ResourceCacheSystem.cpp
+    Private/Systems/ResourceCacheSystem.h
     Private/Systems/StatsSystem.cpp
     Private/Systems/StatsSystem.h
     Private/Engine.cpp
