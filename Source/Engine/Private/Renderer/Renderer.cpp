@@ -29,6 +29,7 @@ namespace cube
         : mShaderManager(*this)
         , mTextureManager(*this)
         , mPipelineManager(*this)
+        , mMaterialManager(*this, mShaderManager, mPipelineManager)
         , mLightManager(*this)
         , mTonemap(*this)
         , mRenderUtils(*this)
@@ -86,6 +87,7 @@ namespace cube
         mTextureManager.Initialize(mGAPI.get(), mNumGPUSync);
         mSamplerManager.Initialize(mGAPI.get());
         mPipelineManager.Initialize();
+        mMaterialManager.Initialize();
         mLightManager.Initialize();
 
         mRenderImGUI = (imGUIContext.context != nullptr);
@@ -136,6 +138,7 @@ namespace cube
         mCommandList = nullptr;
 
         mLightManager.Shutdown();
+        mMaterialManager.Shutdown();
         mPipelineManager.Shutdown();
         mSamplerManager.Shutdown();
         mTextureManager.Shutdown();
@@ -348,6 +351,9 @@ namespace cube
                     commandList.SetPrimitiveTopology(gapi::PrimitiveTopology::TriangleList);
                 });
 
+            mMaterialManager.UpdateMaterialInfoBuffer(builder);
+            mMaterialManager.BindMaterialShaderParameterList(builder);
+
             gapi::TextureInfo colorTextureInfo = {
                 .format = mColorFormat,
                 .type = gapi::TextureType::Texture2D,
@@ -371,6 +377,8 @@ namespace cube
             {
                 RenderMainPass(builder, colorTexture, depthStencil);
             }
+
+            mMaterialManager.UnbindMaterialShaderParameterList(builder);
 
             const gapi::TextureInfo tonemappedColorTextureInfo = {
                 .format = mColorFormat,
@@ -528,7 +536,7 @@ namespace cube
     {
         // Use default mesh metadata.
         mBoxMesh = std::make_shared<Mesh>(MeshHelper::GenerateBoxMeshData(), MeshMetadata{});
-        mDefaultMaterial = std::make_shared<Material>(CUBE_T("DefaultMaterial"));
+        mDefaultMaterial = Material::Create(CUBE_T("DefaultMaterial"));
 
         {
             Array<Uint32, 6> dummyValue;
@@ -548,26 +556,30 @@ namespace cube
             dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::TextureCube;
             dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32) * 6);
             dummyTextureCreateInfo.debugName = CUBE_T("DummyBlackTextureCube");
+            mDummyBlackTexture2DSRV = mDummyBlackTexture2D->GetGAPITexture()->CreateSRV({});
+
             mDummyBlackTextureCube = TextureResource::Create(dummyTextureCreateInfo);
+            mDummyBlackTextureCubeSRV = mDummyBlackTextureCube->GetGAPITexture()->CreateSRV({});
 
             memset(dummyValue.data(), 0xFF, sizeof(Uint32) * dummyValue.size());
             dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::Texture2D;
             dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32));
             dummyTextureCreateInfo.debugName = CUBE_T("DummyWhiteTexture2D");
             mDummyWhiteTexture2D = TextureResource::Create(dummyTextureCreateInfo);
+            mDummyWhiteTexture2DSRV = mDummyWhiteTexture2D->GetGAPITexture()->CreateSRV({});
         }
 
         {
             mXAxisTransformMatrix = MatrixUtility::GetScale(4.0f, 0.2f, 0.2f) + MatrixUtility::GetTranslation_Add(2, 0, 0);
-            mXAxisMaterial = std::make_shared<Material>(CUBE_T("XAxisMaterial"));
+            mXAxisMaterial = Material::Create(CUBE_T("XAxisMaterial"));
             mXAxisMaterial->SetBaseColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 
             mYAxisTransformMatrix = MatrixUtility::GetScale(0.2f, 4.0f, 0.2f) + MatrixUtility::GetTranslation_Add(0, 2, 0);
-            mYAxisMaterial = std::make_shared<Material>(CUBE_T("YAxisMaterial"));
+            mYAxisMaterial = Material::Create(CUBE_T("YAxisMaterial"));
             mYAxisMaterial->SetBaseColor({ 0.0f, 1.0f, 0.0f, 1.0f });
 
             mZAxisTransformMatrix = MatrixUtility::GetScale(0.2f, 0.2f, 4.0f) + MatrixUtility::GetTranslation_Add(0, 0, 2);
-            mZAxisMaterial = std::make_shared<Material>(CUBE_T("ZAxisMaterial"));
+            mZAxisMaterial = Material::Create(CUBE_T("ZAxisMaterial"));
             mZAxisMaterial->SetBaseColor({ 0.0f, 0.0f, 1.0f, 1.0f });
         }
 
@@ -582,8 +594,11 @@ namespace cube
         mYAxisMaterial = nullptr;
         mXAxisMaterial = nullptr;
 
+        mDummyWhiteTexture2DSRV = nullptr;
         mDummyWhiteTexture2D = nullptr;
+        mDummyBlackTextureCubeSRV = nullptr;
         mDummyBlackTextureCube = nullptr;
+        mDummyBlackTexture2DSRV = nullptr;
         mDummyBlackTexture2D = nullptr;
         mDefaultMaterial = nullptr;
 

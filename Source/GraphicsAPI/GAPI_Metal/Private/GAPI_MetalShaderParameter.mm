@@ -331,30 +331,30 @@ namespace cube
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::Matrix)] = {
                 ShaderParameterReflection::Type::Matrix
             };
-            // Metal use raw resource type for bindless.
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::BindlessTexture)] = {
-                ShaderParameterReflection::Type::Texture
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::BindlessSampler)] = {
-                ShaderParameterReflection::Type::Sampler
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::BindlessCombinedTextureSampler)] = {
-                ShaderParameterReflection::Type::CombinedTextureSampler
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::BindlessTLAS)] = {
-                ShaderParameterReflection::Type::AccelerationStructure
+                ShaderParameterReflection::Type::BindlessHandler
             };
+            // RGBufferView and RGTextureView use bindless.
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::RGBufferSRV)] = {
-                ShaderParameterReflection::Type::Buffer
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::RGBufferUAV)] = {
-                ShaderParameterReflection::Type::Buffer
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::RGTextureSRV)] = {
-                ShaderParameterReflection::Type::Texture
+                ShaderParameterReflection::Type::BindlessHandler
             };
             mCompatibleShaderParameterReflectionTypeMap[static_cast<int>(ShaderParameterCPUType::RGTextureUAV)] = {
-                ShaderParameterReflection::Type::Texture
+                ShaderParameterReflection::Type::BindlessHandler
             };
         }
     } // namespace gapi

@@ -19,6 +19,7 @@ namespace cube
         Float3 intensity;
         float pad1;
     };
+    static_assert(sizeof(PointLightInfo) % 16 == 0, "PointLightInfo size must be a multiple of 16 bytes.");
 
     class LightManager
     {

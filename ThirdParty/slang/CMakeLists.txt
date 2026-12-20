@@ -4,13 +4,13 @@ include(FetchContent)
 
 message(STATUS "CubeEngine: Fetching slang...")
 
-# Download pre-built binaries (2026.18.3)
+# Download pre-built binaries (2026.24.2)
 if(PLATFORM_WINDOWS)
     # TODO: Support arm64?
     FetchContent_Declare(
         slang
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-        URL https://github.com/shader-slang/slang/releases/download/v2026.18.3/slang-2026.18.3-windows-x86_64.zip
+        URL https://github.com/shader-slang/slang/releases/download/v2026.24.2/slang-2026.24.2-windows-x86_64.zip
     )
 endif()
 if(PLATFORM_MACOS)
@@ -18,7 +18,7 @@ if(PLATFORM_MACOS)
     FetchContent_Declare(
         slang
         DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-        URL https://github.com/shader-slang/slang/releases/download/v2026.18.3/slang-2026.18.3-macos-aarch64.zip
+        URL https://github.com/shader-slang/slang/releases/download/v2026.24.2/slang-2026.24.2-macos-aarch64.zip
     )
 endif()
 FetchContent_MakeAvailable(slang)

@@ -11,21 +11,25 @@ public enum MaterialMode
     Mask
 }
 
-public struct MaterialShaderParameterList
+// Must match in Material.h.
+public struct MaterialInfo
 {
     public float4 baseColor;
     public float4 diffuseColor;
     public float4 specularColor;
-    public float shininess;
 
+    public float shininess;
     public uint materialMode;
     public float alphaCutoff;
+    public uint pad0;
 
     public Bindless<Texture2D> textureSlot0;
     public Bindless<Texture2D> textureSlot1;
     public Bindless<Texture2D> textureSlot2;
     public Bindless<Texture2D> textureSlot3;
     public Bindless<Texture2D> textureSlot4;
+    public uint pad1;
+    public uint pad2;
 
     public bool IsOpaque()
     {
@@ -37,6 +41,11 @@ public struct MaterialShaderParameterList
         return materialMode == MaterialMode.Mask;
     }
 };
+
+public struct MaterialShaderParameterList
+{
+    public Bindless<StructuredBuffer<MaterialInfo>> materialInfos;
+}
 
 public struct MaterialInput
 {
@@ -58,7 +67,7 @@ public struct MaterialInput
 
 public interface IMaterialCode
 {
-    MaterialInput GetMaterialInput(MaterialShaderParameterList materialParams, PSInput psInput);
+    MaterialInput GetMaterialInput(MaterialInfo materialInfo, PSInput psInput);
 }
 
 public struct MaterialValue

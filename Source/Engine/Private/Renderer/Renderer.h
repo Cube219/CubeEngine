@@ -8,6 +8,7 @@
 #include "LightManager.h"
 #include "Matrix.h"
 #include "Platform/DLib.h"
+#include "RenderCore/Material.h"
 #include "RenderCore/Pipeline.h"
 #include "RenderCore/ResourceManager.h"
 #include "RenderCore/SamplerManager.h"
@@ -19,7 +20,6 @@
 #include "RenderUtils.h"
 #include "TextureViewer.h"
 #include "Tonemap.h"
-#include "Vector.h"
 
 namespace cube
 {
@@ -53,6 +53,7 @@ namespace cube
     {
         CUBE_BEGIN_SHADER_PARAMETER_LIST(SubMeshShaderParameterList)
             CUBE_SHADER_PARAMETER(int, vertexBufferOffset)
+            CUBE_SHADER_PARAMETER(int, materialSlot)
         CUBE_END_SHADER_PARAMETER_LIST
     };
 
@@ -70,12 +71,13 @@ namespace cube
         void RenderAndPresent();
 
         GAPI& GetGAPI() const { return *mGAPI; }
+        UploadManager& GetUploadManager() { return mUploadManager; }
         ShaderParameterListManager& GetShaderParameterListManager() { return mShaderParameterListManager; }
         ShaderManager& GetShaderManager() { return mShaderManager; }
         TextureManager& GetTextureManager() { return mTextureManager; }
         SamplerManager& GetSamplerManager() { return mSamplerManager; }
         PipelineManager& GetPipelineManager() { return mPipelineManager; }
-        UploadManager& GetUploadManager() { return mUploadManager; }
+        MaterialManager& GetMaterialManager() { return mMaterialManager; }
         ResourceManager& GetResourceManager() { return mResourceManager; }
 
         TextureViewer& GetTextureViewer() { return mTextureViewer; }
@@ -86,8 +88,11 @@ namespace cube
         SharedPtr<Mesh> GetBoxMesh() const { return mBoxMesh; }
         SharedPtr<Material> GetDefaultMaterial() const { return mDefaultMaterial; }
         SharedPtr<TextureResource> GetDummyBlackTexture2D() const { return mDummyBlackTexture2D; }
-        SharedPtr<TextureResource> GetDummyBlackTextureCube() const { return mDummyBlackTextureCube; }
+        SharedPtr<gapi::TextureSRV> GetDummyBlackTexture2DSRV() const { return mDummyBlackTexture2DSRV; }
         SharedPtr<TextureResource> GetDummyWhiteTexture2D() const { return mDummyWhiteTexture2D; }
+        SharedPtr<gapi::TextureSRV> GetDummyWhiteTexture2DSRV() const { return mDummyWhiteTexture2DSRV; }
+        SharedPtr<TextureResource> GetDummyBlackTextureCube() const { return mDummyBlackTextureCube; }
+        SharedPtr<gapi::TextureSRV> GetDummyBlackTextureCubeSRV() const { return mDummyBlackTextureCubeSRV; }
 
         gapi::ElementFormat GetBackbufferFormat() const { return mBackbufferFormat; }
         gapi::ElementFormat GetDepthStencilFormat() const { return mDepthStencilFormat; }
@@ -122,6 +127,7 @@ namespace cube
         TextureManager mTextureManager;
         SamplerManager mSamplerManager;
         PipelineManager mPipelineManager;
+        MaterialManager mMaterialManager;
         LightManager mLightManager;
 
         Tonemap mTonemap;
@@ -148,8 +154,11 @@ namespace cube
         SharedPtr<Material> mDefaultMaterial;
 
         SharedPtr<TextureResource> mDummyBlackTexture2D;
+        SharedPtr<gapi::TextureSRV> mDummyBlackTexture2DSRV;
         SharedPtr<TextureResource> mDummyWhiteTexture2D;
+        SharedPtr<gapi::TextureSRV> mDummyWhiteTexture2DSRV;
         SharedPtr<TextureResource> mDummyBlackTextureCube;
+        SharedPtr<gapi::TextureSRV> mDummyBlackTextureCubeSRV;
 
         bool mShowAxis = true;
         bool mWireframe = false;

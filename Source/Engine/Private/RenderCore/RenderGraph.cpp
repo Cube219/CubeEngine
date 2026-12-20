@@ -626,7 +626,7 @@ namespace cube
         MaterialPipelineStateInfo materialStateInfo = {};
         ApplyRenderTargetFormatsFromCurrentRenderPass(materialStateInfo);
 
-        FrameVector<RGShaderParameterListBaseHandle> paramListArray(3);
+        FrameVector<RGShaderParameterListBaseHandle> paramListArray(2);
         paramListArray.insert(paramListArray.end(), parameterLists.begin(), parameterLists.end());
 
         for (const DrawMeshInfo& drawMeshInfo : drawMeshInfos)
@@ -669,9 +669,7 @@ namespace cube
                 {
                     material = mRenderer.GetDefaultMaterial();
                 }
-                SharedPtr<GraphicsPipeline> pipeline = mRenderer.GetShaderManager().GetMaterialShaderManager().GetOrCreateMaterialPipeline(material, materialStateInfo);
-                RGShaderParameterListHandle<MaterialShaderParameterList> materialShaderParameterList = material->GenerateShaderParameterList(*this);
-                paramListArray[1] = materialShaderParameterList;
+                SharedPtr<GraphicsPipeline> pipeline = mRenderer.GetMaterialManager().GetOrCreateMaterialPipeline(material, materialStateInfo);
 
                 // HLSL does not apply baseVertex in SV_VertexID and later added SV_BaseVertexLocation in SM 6.8.
                 // So transfer it via shader parameter and set 0 in DrawIndexed.
@@ -679,17 +677,22 @@ namespace cube
                 // (See https://github.com/microsoft/DirectXShaderCompiler/pull/5770)
                 auto subMeshShaderParameterList = CreateShaderParameterList<SubMeshShaderParameterList>();
                 subMeshShaderParameterList->vertexBufferOffset = subMesh.vertexOffset;
-                paramListArray[2] = subMeshShaderParameterList;
+                subMeshShaderParameterList->materialSlot = material->GetMaterialSlotIndex();
+                paramListArray[1] = subMeshShaderParameterList;
 
                 AddPassInternal(Format<FrameString>(CUBE_T("Mesh: {0}[{1}] / Material: {2}"), drawMeshInfo.mesh->GetDebugName(), subMesh.debugName, material->GetDebugName()),
                     pipeline,
                     nullptr,
                     paramListArray,
-                    [subMesh](gapi::CommandList& commandList)
+                    [material, subMesh](gapi::CommandList& commandList)
                     {
+                        material->MarkUseResources(commandList);
                         commandList.DrawIndexed(subMesh.numIndices, subMesh.indexOffset, 0);
                     },
-                    nullptr,
+                    [material](RGBuilder& builder)
+                    {
+                        material->UseResources(builder, gapi::ResourceSyncFlag::Pixel);
+                    },
                     false
                 );
             }

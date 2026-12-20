@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <limits>
@@ -14,6 +15,7 @@
 // (https://developercommunity.visualstudio.com/content/problem/274945/stdmake-shared-is-not-honouring-alignment-of-a.html)
 #define _ENABLE_EXTENDED_ALIGNED_STORAGE 1
 #include <memory>
+#include <queue>
 #include <set>
 
 namespace cube
@@ -24,13 +26,13 @@ namespace cube
     using Int64 = int64_t;
 
     using Uint8 = uint8_t;
-    static constexpr Uint8 Uint8InvalidValue = (Uint8)(-1);
+    static constexpr Uint8 Uint8Invalid = (Uint8)(-1);
     using Uint16 = uint16_t;
-    static constexpr Uint16 Uint16InvalidValue = (Uint16)(-1);
+    static constexpr Uint16 Uint16Invalid = (Uint16)(-1);
     using Uint32 = uint32_t;
-    static constexpr Uint32 Uint32InvalidValue = (Uint32)(-1);
+    static constexpr Uint32 Uint32Invalid = (Uint32)(-1);
     using Uint64 = uint64_t;
-    static constexpr Uint64 Uint64InvalidValue = (Uint64)(-1);
+    static constexpr Uint64 Uint64Invalid = (Uint64)(-1);
 
     using Byte = char;
 
@@ -60,6 +62,11 @@ namespace cube
     template <typename Type, size_t Extent = std::dynamic_extent>
     using ConstArrayView = std::span<const Type, Extent>;
 
+    template <typename T>
+    using PriorityQueue = std::priority_queue<T>;
+    template <typename T>
+    using MinPriorityQueue = std::priority_queue<T, std::vector<T>, std::greater<T>>;
+
     template <typename Value>
     using Set = std::set<Value>;
 
@@ -75,6 +82,13 @@ namespace cube
     // Currently just copy OS-specific time data because it is used for comparison only.
     // Modify it if detail time data is needed.
     using Time = Uint64;
+
+    template <typename T>
+    inline void RemoveDuplicates(Vector<T>& vec)
+    {
+        std::sort(vec.begin(), vec.end());
+        vec.erase(std::unique(vec.begin(), vec.end()), vec.end());
+    }
 
     // MurmurHash3
     inline Uint64 HashMix(Uint64 v)

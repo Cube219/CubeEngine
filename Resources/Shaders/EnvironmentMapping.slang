@@ -118,7 +118,7 @@ void GenerateIntegratedBRDFLUTCS(
     }
 
     const float2 uv = ((float2)(dstCoord) + 0.5) / params.width.xx;
-    params.dstIntegratedBRDFLUT[dstCoord] = float4(IntegrateBRDF(uv.x, uv.y, params.sampleCount), 0);
+    params.dstIntegratedBRDFLUT[dstCoord] = float4(IntegrateBRDF(uv.x, uv.y, params.sampleCount), 0.0f, 0.0f);
 }
 
 struct GeneratePrefilterMapShaderParameterList

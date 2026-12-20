@@ -168,6 +168,16 @@ namespace cube
             Uint32 firstSliceIndex = 0;
             Uint32 sliceSize = SubresourceRangeInput::AllRange;
 
+            static SubresourceRangeInput Convert(const SubresourceRange& range)
+            {
+                return SubresourceRangeInput{
+                    .firstMipLevel = range.firstMipLevel,
+                    .mipLevels = range.mipLevels,
+                    .firstSliceIndex = range.firstSliceIndex,
+                    .sliceSize = range.sliceSize,
+                };
+            }
+
             SubresourceRange Clamp(const Texture* texture) const;
             SubresourceRange Clamp(const gapi::TextureInfo& textureInfo) const;
 

@@ -3,7 +3,6 @@
 #include "EngineHeader.h"
 
 #include "GAPI_Shader.h"
-#include "Material.h"
 
 namespace cube
 {
@@ -102,8 +101,6 @@ namespace cube
 
         void RecompileShaders(bool forceAll = false);
 
-        MaterialShaderManager& GetMaterialShaderManager() { return mMaterialShaderManager; }
-
     private:
         friend class Renderer;
 
@@ -112,7 +109,5 @@ namespace cube
         bool mUseDebugMode; // Modified in Renderer directly
 
         Set<Shader*> mCreatedShaders;
-
-        MaterialShaderManager mMaterialShaderManager;
     };
 } // namespace cube

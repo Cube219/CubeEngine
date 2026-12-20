@@ -3,9 +3,11 @@
 #include "EngineHeader.h"
 
 #include "RenderCore/Pipeline.h"
+#include "RenderCore/RenderGraphTypes.h"
 
 namespace cube
 {
+    class RGBuilder;
     class Renderer;
     class RenderGraph;
     class Shader;

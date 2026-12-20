@@ -40,13 +40,15 @@ PSInput VSMain(uint vertexId : SV_VertexID)
 [shader("pixel")]
 PSOutput PSMain(PSInput input) : SV_TARGET
 {
+    MaterialInfo materialInfo = materialParams.materialInfos[subMeshObjectParams.materialSlot];
+
     MaterialCode code;
-    MaterialInput materialInput = code.GetMaterialInput(materialParams, input);
+    MaterialInput materialInput = code.GetMaterialInput(materialInfo, input);
     MaterialValue materialValue = MaterialValue(materialInput);
 
-    if (materialParams.IsMask())
+    if (materialInfo.IsMask())
     {
-        if (materialValue.alpha < materialParams.alphaCutoff)
+        if (materialValue.alpha < materialInfo.alphaCutoff)
         {
             discard;
         }

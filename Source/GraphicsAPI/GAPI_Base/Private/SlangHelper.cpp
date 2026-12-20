@@ -501,6 +501,9 @@ namespace cube
                         case TypeReflection::Kind::Resource:
                         case TypeReflection::Kind::SamplerState:
                         {
+                            // Update: Slang now supports DescriptorHandle on Metal.
+                            // But keep the logic even though it is no longer necessary.
+                            // ---
                             // Raw resource types used for bindless access (Metal path).
                             // In this case, Bindless<T> resolves to T directly.
                             if (fieldType->getKind() == TypeReflection::Kind::SamplerState)

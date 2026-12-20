@@ -123,22 +123,23 @@ namespace cube
 
     struct BindlessTexture
     {
-        Uint64 id = -1;
+
+        Uint64 id = Uint64Invalid;
     };
 
     struct BindlessSampler
     {
-        Uint64 id = -1;
+        Uint64 id = Uint64Invalid;
     };
 
     struct BindlessCombinedTextureSampler
     {
-        Uint64 textureId = -1;
-        Uint64 samplerId = -1;
+        Uint64 textureId = Uint64Invalid;
+        Uint64 samplerId = Uint64Invalid;
     };
 
     struct BindlessTLAS
     {
-        Uint64 id = -1;
+        Uint64 id = Uint64Invalid;
     };
 } // namespace cube

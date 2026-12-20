@@ -11,6 +11,7 @@
 
 namespace cube
 {
+    class Mesh;
     class RGBuilder;
 
     struct RGPass
@@ -140,6 +141,7 @@ namespace cube
         }
 
         // Graphics
+        // TODO: Merge pipeline
 
         void AddPass(StringView name, SharedPtr<GraphicsPipeline> graphicsPipeline,
             RGPass::PassFunction&& passFunction,
@@ -342,6 +344,9 @@ namespace cube
         void UseResource(RGTextureRTVHandle rgRTV);
         void UseResource(RGTextureDSVHandle rgDSV);
 
+        // TODO: Improve this after move to Metal4.
+        // NOTE: These overloads don't call UseResource on the command list due to limitation in Metal.
+        //       Call that function explicitly.
         void UseResource(RGBufferHandle rgBuffer, gapi::ResourceAccessFlags accesses, gapi::ResourceSyncFlags syncs);
         void UseResource(RGTextureHandle rgTexture, gapi::SubresourceRangeInput range, gapi::ResourceAccessFlags accesses, gapi::ResourceLayout layout, gapi::ResourceSyncFlags syncs);
 

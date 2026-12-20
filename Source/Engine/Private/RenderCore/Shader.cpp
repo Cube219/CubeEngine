@@ -308,22 +308,17 @@ namespace cube
     }
 
     ShaderManager::ShaderManager(Renderer& renderer)
-        : mMaterialShaderManager(renderer, *this, renderer.GetPipelineManager())
-        , mRenderer(renderer)
+        : mRenderer(renderer)
     {
     }
 
     void ShaderManager::Initialize(bool useDebugMode)
     {
         mUseDebugMode = useDebugMode;
-
-        mMaterialShaderManager.Initialize();
     }
 
     void ShaderManager::Shutdown()
     {
-        mMaterialShaderManager.Shutdown();
-
         CHECK_FORMAT(mCreatedShaders.size() == 0, "Not all shaders are freeed!");
     }
 

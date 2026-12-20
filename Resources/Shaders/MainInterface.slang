@@ -45,6 +45,7 @@ public struct ObjectShaderParameterList
 public struct SubMeshShaderParameterList
 {
     public int vertexBufferOffset;
+    public int materialSlot;
 };
 
 public struct PSInput

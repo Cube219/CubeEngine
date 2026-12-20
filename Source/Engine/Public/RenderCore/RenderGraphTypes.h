@@ -264,6 +264,7 @@ namespace cube
     };
     using RGTextureViewHandle = RGResourceHandler<RGTextureView>;
 
+    // TODO: Do not generate SRV/UAV at each frame? Cache them in GAPI level?
     class RGTextureSRV : public RGTextureView
     {
     public:

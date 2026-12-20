@@ -10,8 +10,9 @@
 
 namespace cube
 {
-    class PipelineManager;
     class GraphicsPipeline;
+    class MaterialManager;
+    class PipelineManager;
     class Renderer;
     class Shader;
     class ShaderManager;
@@ -26,25 +27,6 @@ namespace cube
         class Texture;
     } // namespace gapi
 
-    class MaterialShaderParameterList : public ShaderParameterList
-    {
-        CUBE_BEGIN_SHADER_PARAMETER_LIST(MaterialShaderParameterList)
-            CUBE_SHADER_PARAMETER(Vector4, baseColor)
-            CUBE_SHADER_PARAMETER(Vector4, diffuseColor)
-            CUBE_SHADER_PARAMETER(Vector4, specularColor)
-            CUBE_SHADER_PARAMETER(float, shininess)
-
-            CUBE_SHADER_PARAMETER(Uint32, materialMode)
-            CUBE_SHADER_PARAMETER(float, alphaCutoff)
-
-            CUBE_SHADER_PARAMETER(RGTextureSRVHandle, textureSlot0)
-            CUBE_SHADER_PARAMETER(RGTextureSRVHandle, textureSlot1)
-            CUBE_SHADER_PARAMETER(RGTextureSRVHandle, textureSlot2)
-            CUBE_SHADER_PARAMETER(RGTextureSRVHandle, textureSlot3)
-            CUBE_SHADER_PARAMETER(RGTextureSRVHandle, textureSlot4)
-        CUBE_END_SHADER_PARAMETER_LIST
-    };
-
     // Must match in Material.slang.
     enum class MaterialMode
     {
@@ -52,10 +34,39 @@ namespace cube
         Mask
     };
 
+    // Must match in Material.slang.
+    struct MaterialInfo
+    {
+        Float4 baseColor;
+        Float4 diffuseColor;
+        Float4 specularColor;
+
+        float shininess;
+        Uint32 materialMode;
+        float alphaCutoff;
+        Uint32 pad0;
+
+        BindlessTexture textureSlot0;
+        BindlessTexture textureSlot1;
+        BindlessTexture textureSlot2;
+        BindlessTexture textureSlot3;
+        BindlessTexture textureSlot4;
+        Uint32 pad1;
+        Uint32 pad2;
+    };
+    static_assert(sizeof(MaterialInfo) % 16 == 0, "MaterialInfo size must be a multiple of 16 bytes.");
+
+    class MaterialShaderParameterList : public ShaderParameterList
+    {
+        CUBE_BEGIN_SHADER_PARAMETER_LIST(MaterialShaderParameterList)
+            CUBE_SHADER_PARAMETER(RGBufferSRVHandle, materialInfos)
+        CUBE_END_SHADER_PARAMETER_LIST
+    };
+
     class Material
     {
     public:
-        Material(StringView debugName);
+        static SharedPtr<Material> Create(StringView debugName);
         ~Material();
 
         void SetChannelMappingCode(StringView channelMappingCode);
@@ -72,14 +83,22 @@ namespace cube
 
         void SetTexture(int slotIndex, SharedPtr<TextureResource> texture);
 
-        RGShaderParameterListHandle<MaterialShaderParameterList> GenerateShaderParameterList(RGBuilder& builder) const;
+        int GetMaterialSlotIndex() const { return mMaterialSlotIndex; }
+        MaterialInfo GenerateMaterialInfo() const;
+        void UseResources(RGBuilder& builder, gapi::ResourceSyncFlags syncs) const;
+        void MarkUseResources(gapi::CommandList& commandList) const;
 
         StringView GetDebugName() const { return mDebugName; }
 
     private:
-        friend class MaterialShaderManager;
+        friend class MaterialManager;
+
+        Material(StringView debugName);
 
         Uint64 GetMaterialHash();
+
+        MaterialManager& mMaterialManager;
+        int mMaterialSlotIndex = -1;
 
         bool mIsMaterialHashDirty = true;
         Uint64 mMaterialHash;
@@ -96,6 +115,7 @@ namespace cube
         float mAlphaCutoff = 0.0f;
 
         Array<SharedPtr<TextureResource>, 5> mTextures;
+        Array<SharedPtr<gapi::TextureSRV>, 5> mTextureSRVs;
 
         String mDebugName;
     };
@@ -109,11 +129,25 @@ namespace cube
         gapi::ElementFormat depthStencilFormat = gapi::ElementFormat::Unknown;
     };
 
-    class MaterialShaderManager
+    class MaterialManager
     {
     public:
-        MaterialShaderManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager);
-        ~MaterialShaderManager() = default;
+        MaterialManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager);
+        ~MaterialManager() = default;
+
+        void Initialize();
+        void Shutdown();
+        
+        int RegisterMaterial(const SharedPtr<Material>& material);
+        void UpdateMaterialInfo(const Material& material);
+        void UnregisterMaterial(const Material& material);
+
+        void UpdateMaterialInfoBuffer(RGBuilder& builder);
+
+        void BindMaterialShaderParameterList(RGBuilder& builder) const;
+        void UnbindMaterialShaderParameterList(RGBuilder& builder) const;
+
+        void UseAllMaterialResources(RGBuilder& builder, gapi::ResourceSyncFlags syncs) const;
 
         SharedPtr<GraphicsPipeline> GetOrCreateMaterialPipeline(
             SharedPtr<Material> material,
@@ -123,15 +157,28 @@ namespace cube
         void ClearMaterialShaderCaches();
 
     private:
-        friend class ShaderManager;
-
-        // Initialize / Shutdown will be called in ShaderManager
-        void Initialize();
-        void Shutdown();
+        void ResizeMaterialInfo(Uint32 newNumSlot);
 
         Renderer& mRenderer;
         ShaderManager& mShaderManager;
         PipelineManager& mPipelineManager;
+
+        struct RegisteredMaterialInfo
+        {
+            WeakPtr<Material> material;
+
+            void Reset()
+            {
+                material.reset();
+            }
+        };
+        Vector<RegisteredMaterialInfo> mRegisteredMaterialInfos;
+        Vector<int> mFreeMaterialInfoSlotIndices;
+        Map<const Material*, int> mRegisteredMaterialLookupMap;
+
+        Vector<int> mDirtyMaterialSlotIndices;
+        Uint64 mMaterialInfoBufferSize = 0;
+        SharedPtr<gapi::Buffer> mMaterialInfoBuffer;
 
         HashMap<Uint64, SharedPtr<Shader>> mMaterialVertexShaders;
         HashMap<Uint64, SharedPtr<Shader>> mMaterialPixelShaders;

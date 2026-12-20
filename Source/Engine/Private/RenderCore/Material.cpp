@@ -2,9 +2,7 @@
 
 #include "Allocator/FrameAllocator.h"
 #include "Engine.h"
-#include "GAPI_CommandList.h"
 #include "GAPI_Shader.h"
-#include "GAPI_Texture.h"
 #include "Mesh.h"
 #include "Pipeline.h"
 #include "RenderGraph.h"
@@ -16,22 +14,28 @@ namespace cube
 {
     CUBE_REGISTER_SHADER_PARAMETER_LIST(MaterialShaderParameterList);
 
+    SharedPtr<Material> Material::Create(StringView debugName)
+    {
+        SharedPtr<Material> material(new Material(debugName));
+        Engine::GetRenderer()->GetMaterialManager().RegisterMaterial(material);
+
+        return material;
+    }
+
     Material::Material(StringView debugName)
-        : mConstantBaseColor(1.0f, 0.0f, 0.80392f) // Magenta
+        : mMaterialManager(Engine::GetRenderer()->GetMaterialManager())
+        , mConstantBaseColor(1.0f, 0.0f, 0.80392f) // Magenta
         , mDebugName(std::move(debugName))
     {
-        FrameString bufferDebugName = Format<FrameString>(CUBE_T("[{0}] MaterialBuffer"), mDebugName);
-
-        mTextures.fill(nullptr);
-
         static const Character* defaultChannelMappingCode =
-            CUBE_T("input.albedo = materialParams.baseColor.rgb;\n");
+            CUBE_T("input.albedo = materialInfo.baseColor.rgb;\n");
 
         SetChannelMappingCode(defaultChannelMappingCode);
     }
 
     Material::~Material()
     {
+        mMaterialManager.UnregisterMaterial(*this);
     }
 
     void Material::SetChannelMappingCode(StringView channelMappingCode)
@@ -54,21 +58,29 @@ namespace cube
     void Material::SetBaseColor(Vector4 color)
     {
         mConstantBaseColor = color;
+        
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetDiffuseColor(Vector4 color)
     {
         mConstantDiffuseColor = color;
+        
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetSpecularColor(Vector4 color)
     {
         mConstantSpecularColor = color;
+
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetShininess(float shininess)
     {
         mConstantShininess = shininess;
+
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetIsPBR(bool isPBR)
@@ -81,11 +93,15 @@ namespace cube
     void Material::SetMode(MaterialMode mode)
     {
         mMode = mode;
+
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetAlphaCutoff(float alphaCutoff)
     {
         mAlphaCutoff = alphaCutoff;
+
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
     void Material::SetTexture(int slotIndex, SharedPtr<TextureResource> texture)
@@ -93,72 +109,67 @@ namespace cube
         CHECK_FORMAT(0 <= slotIndex && slotIndex < 5, "Texture slot out of range! ({0})", slotIndex);
 
         mTextures[slotIndex] = texture;
+        if (texture)
+        {
+            mTextureSRVs[slotIndex] = texture->GetGAPITexture()->CreateSRV({});
+        }
+        else
+        {
+            mTextureSRVs[slotIndex] = nullptr;
+        }
+
+        mMaterialManager.UpdateMaterialInfo(*this);
     }
 
-    RGShaderParameterListHandle<MaterialShaderParameterList> Material::GenerateShaderParameterList(RGBuilder& builder) const
+    MaterialInfo Material::GenerateMaterialInfo() const
     {
-        RGShaderParameterListHandle<MaterialShaderParameterList> parameters = builder.CreateShaderParameterList<MaterialShaderParameterList>();
+        MaterialInfo materialInfo = MaterialInfo{
+            .baseColor = mConstantBaseColor.GetFloat4(),
+            .diffuseColor = mConstantDiffuseColor.GetFloat4(),
+            .specularColor = mConstantSpecularColor.GetFloat4(),
+            .shininess = mConstantShininess,
+            .materialMode = static_cast<Uint32>(mMode),
+            .alphaCutoff = mAlphaCutoff,
+        };
 
-        parameters->baseColor = mConstantBaseColor;
-        parameters->diffuseColor = mConstantDiffuseColor;
-        parameters->specularColor = mConstantSpecularColor;
-        parameters->shininess = mConstantShininess;
+        BindlessTexture dummyBlackTexture2D = BindlessTexture{ .id = Engine::GetRenderer()->GetDummyBlackTexture2DSRV()->GetBindlessId() };
 
-        parameters->materialMode = static_cast<Uint32>(mMode);
-        parameters->alphaCutoff = mAlphaCutoff;
+        materialInfo.textureSlot0 = mTextureSRVs[0].get() ? BindlessTexture{ .id = mTextureSRVs[0]->GetBindlessId() } : dummyBlackTexture2D;
+        materialInfo.textureSlot1 = mTextureSRVs[1].get() ? BindlessTexture{ .id = mTextureSRVs[1]->GetBindlessId() } : dummyBlackTexture2D;
+        materialInfo.textureSlot2 = mTextureSRVs[2].get() ? BindlessTexture{ .id = mTextureSRVs[2]->GetBindlessId() } : dummyBlackTexture2D;
+        materialInfo.textureSlot3 = mTextureSRVs[3].get() ? BindlessTexture{ .id = mTextureSRVs[3]->GetBindlessId() } : dummyBlackTexture2D;
+        materialInfo.textureSlot4 = mTextureSRVs[4].get() ? BindlessTexture{ .id = mTextureSRVs[4]->GetBindlessId() } : dummyBlackTexture2D;
 
-        if (mTextures[0])
-        {
-            RGTextureHandle texture = builder.RegisterTexture(mTextures[0]->GetGAPITexture());
-            RGTextureSRVHandle srv = builder.CreateSRV(texture);
-            parameters->textureSlot0 = srv;
-        }
-        else
-        {
-            parameters->textureSlot0 = builder.GetDummyBlackTexture2D();
-        }
-        if (mTextures[1])
-        {
-            RGTextureHandle texture = builder.RegisterTexture(mTextures[1]->GetGAPITexture());
-            RGTextureSRVHandle srv = builder.CreateSRV(texture);
-            parameters->textureSlot1 = srv;
-        }
-        else
-        {
-            parameters->textureSlot1 = builder.GetDummyBlackTexture2D();
-        }
-        if (mTextures[2])
-        {
-            RGTextureHandle texture = builder.RegisterTexture(mTextures[2]->GetGAPITexture());
-            RGTextureSRVHandle srv = builder.CreateSRV(texture);
-            parameters->textureSlot2 = srv;
-        }
-        else
-        {
-            parameters->textureSlot2 = builder.GetDummyBlackTexture2D();
-        }
-        if (mTextures[3])
-        {
-            RGTextureHandle texture = builder.RegisterTexture(mTextures[3]->GetGAPITexture());
-            RGTextureSRVHandle srv = builder.CreateSRV(texture);
-            parameters->textureSlot3 = srv;
-        }
-        else
-        {
-            parameters->textureSlot3 = builder.GetDummyBlackTexture2D();
-        }
-        if (mTextures[4])
-        {
-            RGTextureHandle texture = builder.RegisterTexture(mTextures[4]->GetGAPITexture());
-            RGTextureSRVHandle srv = builder.CreateSRV(texture);
-            parameters->textureSlot4 = srv;
-        }
-        else
-        {
-            parameters->textureSlot4 = builder.GetDummyBlackTexture2D();
-        }
+        return materialInfo;
+    }
 
-        return parameters;
+    void Material::UseResources(RGBuilder& builder, gapi::ResourceSyncFlags syncs) const
+    {
+        for (Uint32 i = 0; i < mTextures.size(); ++i)
+        {
+            const SharedPtr<TextureResource>& texture = mTextures[i];
+            const SharedPtr<gapi::TextureSRV>& srv = mTextureSRVs[i];
+
+            if (texture && srv)
+            {
+                RGTextureHandle rgTexture = builder.RegisterTexture(texture->GetGAPITexture());
+                builder.UseResource(rgTexture, gapi::SubresourceRangeInput::Convert(srv->GetSubresourceRange()), gapi::ResourceAccessFlag::SRV, gapi::ResourceLayout::SRV, syncs);
+            }
+        }
+    }
+
+    void Material::MarkUseResources(gapi::CommandList& commandList) const
+    {
+        for (Uint32 i = 0; i < mTextures.size(); ++i)
+        {
+            const SharedPtr<TextureResource>& texture = mTextures[i];
+            const SharedPtr<gapi::TextureSRV>& srv = mTextureSRVs[i];
+
+            if (texture && srv)
+            {
+                commandList.UseResource(srv);
+            }
+        }
     }
 
     Uint64 Material::GetMaterialHash()
@@ -181,14 +192,194 @@ namespace cube
         return mMaterialHash;
     }
 
-    MaterialShaderManager::MaterialShaderManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager)
+    MaterialManager::MaterialManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager)
         : mRenderer(renderer)
         , mShaderManager(shaderManager)
         , mPipelineManager(pipelineManager)
     {
     }
 
-    SharedPtr<GraphicsPipeline> MaterialShaderManager::GetOrCreateMaterialPipeline(SharedPtr<Material> material, const MaterialPipelineStateInfo& stateInfo)
+    void MaterialManager::Initialize()
+    {
+        static constexpr Uint32 initialNumMaterialInfo = 128;
+
+        ResizeMaterialInfo(initialNumMaterialInfo);
+
+        // Buffer will be created in UpdateMaterialInfoBuffer.
+        mMaterialInfoBufferSize = 0;
+    }
+
+    void MaterialManager::Shutdown()
+    {
+        CHECK_FORMAT(mFreeMaterialInfoSlotIndices.size() == mRegisteredMaterialInfos.size(), "Not all materials are unregistered.");
+        mMaterialInfoBuffer = nullptr;
+
+        ClearMaterialShaderCaches();
+    }
+
+    int MaterialManager::RegisterMaterial(const SharedPtr<Material>& material)
+    {
+        CHECK_FORMAT(mRegisteredMaterialLookupMap.find(material.get()) == mRegisteredMaterialLookupMap.end(), "Material is already registered.");
+
+        if (mFreeMaterialInfoSlotIndices.empty())
+        {
+            ResizeMaterialInfo(mRegisteredMaterialInfos.size() * 2);
+        }
+
+        const int newSlotIndex = mFreeMaterialInfoSlotIndices.back();
+        mFreeMaterialInfoSlotIndices.pop_back();
+
+        RegisteredMaterialInfo& newMaterialInfo = mRegisteredMaterialInfos[newSlotIndex];
+        newMaterialInfo.material = material;
+        mRegisteredMaterialLookupMap[material.get()] = newSlotIndex;
+
+        mDirtyMaterialSlotIndices.push_back(newSlotIndex);
+
+        material->mMaterialSlotIndex = newSlotIndex;
+
+        return newSlotIndex;
+    }
+
+    void MaterialManager::UpdateMaterialInfo(const Material& material)
+    {
+        if (auto it = mRegisteredMaterialLookupMap.find(&material); it != mRegisteredMaterialLookupMap.end())
+        {
+            const int slotIndex = it->second;
+            CHECK(material.GetMaterialSlotIndex() == slotIndex);
+
+            mDirtyMaterialSlotIndices.push_back(slotIndex);
+        }
+        else
+        {
+            NO_ENTRY_FORMAT("Material is not registered.");
+        }
+    }
+
+    void MaterialManager::UnregisterMaterial(const Material& material)
+    {
+        if (auto it = mRegisteredMaterialLookupMap.find(&material); it != mRegisteredMaterialLookupMap.end())
+        {
+            const int slotIndex = it->second;
+            CHECK(material.GetMaterialSlotIndex() == slotIndex);
+            
+            mRegisteredMaterialInfos[slotIndex].Reset();
+            mRegisteredMaterialLookupMap.erase(it);
+            mFreeMaterialInfoSlotIndices.push_back(slotIndex);
+
+            mDirtyMaterialSlotIndices.push_back(slotIndex);
+        }
+        else
+        {
+            NO_ENTRY_FORMAT("Material is not registered.");
+        }
+    }
+
+    void MaterialManager::UpdateMaterialInfoBuffer(RGBuilder& builder)
+    {
+        RGBufferHandle rgMaterialInfoBuffer = mMaterialInfoBuffer ? builder.RegisterBuffer(mMaterialInfoBuffer) : RGBufferHandle();
+
+        if (mMaterialInfoBufferSize != sizeof(MaterialInfo) * mRegisteredMaterialInfos.size())
+        {
+            if (mMaterialInfoBuffer)
+            {
+                CUBE_LOG(Info, Material, "Material info buffer size changed ({0} -> {1}).", mMaterialInfoBufferSize, sizeof(MaterialInfo) * mRegisteredMaterialInfos.size());
+            }
+
+            SharedPtr<gapi::Buffer> newMaterialInfoBuffer = mRenderer.GetGAPI().CreateBuffer(gapi::BufferCreateInfo{
+                .usage = gapi::ResourceUsage::GPUOnly,
+                .bufferInfo = gapi::BufferInfo{
+                    .type = gapi::BufferType::Structured,
+                    .size = sizeof(MaterialInfo) * mRegisteredMaterialInfos.size(),
+                    .stride = sizeof(MaterialInfo),
+                    .flags = gapi::BufferFlag::None,
+                },
+                .debugName = CUBE_T("MaterialInfoBuffer")
+            });
+
+            RGBufferHandle newRGMaterialInfoBuffer = builder.RegisterBuffer(newMaterialInfoBuffer);
+            if (mMaterialInfoBuffer)
+            {
+                builder.AddPass(CUBE_T("Resize MaterialInfo"),
+                    [rgMaterialInfoBuffer, newRGMaterialInfoBuffer, oldBufferSize = mMaterialInfoBufferSize](gapi::CommandList& commandList) mutable
+                    {
+                        commandList.CopyBuffer(rgMaterialInfoBuffer->GetGAPIBuffer(), 0, newRGMaterialInfoBuffer->GetGAPIBuffer(), 0, oldBufferSize);
+                    },
+                    [rgMaterialInfoBuffer, newRGMaterialInfoBuffer](RGBuilder& builder)
+                    {
+                        builder.UseResource(rgMaterialInfoBuffer, gapi::ResourceAccessFlag::CopySrc, gapi::ResourceSyncFlag::Copy);
+                        builder.UseResource(newRGMaterialInfoBuffer, gapi::ResourceAccessFlag::CopyDst, gapi::ResourceSyncFlag::Copy);
+                    }
+                );
+            }
+
+            mMaterialInfoBuffer = newMaterialInfoBuffer;
+            rgMaterialInfoBuffer = newRGMaterialInfoBuffer;
+            mMaterialInfoBufferSize = sizeof(MaterialInfo) * mRegisteredMaterialInfos.size();
+        }
+
+        UploadManager& uploadManager = mRenderer.GetUploadManager();
+        RemoveDuplicates(mDirtyMaterialSlotIndices);
+
+        FrameVector<UploadDesc> uploadDescs;
+        uploadDescs.reserve(mDirtyMaterialSlotIndices.size());
+        for (int dirtySlotIndex : mDirtyMaterialSlotIndices)
+        {
+            UploadDesc uploadDesc = uploadManager.Allocate(mMaterialInfoBuffer, { .offset = dirtySlotIndex * sizeof(MaterialInfo), .size = sizeof(MaterialInfo) });
+
+            const RegisteredMaterialInfo& registeredMaterialInfo = mRegisteredMaterialInfos[dirtySlotIndex];
+            const SharedPtr<Material> material = registeredMaterialInfo.material.lock();
+            MaterialInfo materialInfo = material ? material->GenerateMaterialInfo() : MaterialInfo();
+            memcpy(uploadDesc.pData, &materialInfo, sizeof(MaterialInfo));
+
+            uploadDescs.push_back(uploadDesc);
+        }
+        if (!uploadDescs.empty())
+        {
+            builder.AddPass(CUBE_T("Upload MaterialInfo"),
+                [&uploadManager, uploadDescs = std::move(uploadDescs)](gapi::CommandList& commandList) mutable
+                {
+                    for (UploadDesc& uploadDesc : uploadDescs)
+                    {
+                        uploadManager.Submit(uploadDesc, &commandList);
+                    }
+                },
+                [rgMaterialInfoBuffer](RGBuilder& builder)
+                {
+                    builder.UseResource(rgMaterialInfoBuffer, gapi::ResourceAccessFlag::CopyDst, gapi::ResourceSyncFlag::Copy);
+                }
+            );
+        }
+        mDirtyMaterialSlotIndices.clear();
+    }
+
+    void MaterialManager::BindMaterialShaderParameterList(RGBuilder& builder) const
+    {
+        RGBufferHandle materialInfoBuffer = builder.RegisterBuffer(mMaterialInfoBuffer);
+        RGBufferSRVHandle materialInfoBufferSRV = builder.CreateSRV(materialInfoBuffer);
+
+        auto materialShaderParameterList = builder.CreateShaderParameterList<MaterialShaderParameterList>();
+        materialShaderParameterList->materialInfos = materialInfoBufferSRV;
+        builder.BindGlobalShaderParameterList(materialShaderParameterList);
+    }
+
+    void MaterialManager::UnbindMaterialShaderParameterList(RGBuilder& builder) const
+    {
+        builder.UnbindGlobalShaderParameterList<MaterialShaderParameterList>();
+    }
+
+    void MaterialManager::UseAllMaterialResources(RGBuilder& builder, gapi::ResourceSyncFlags syncs) const
+    {
+        for (auto& [_, slotIndex] : mRegisteredMaterialLookupMap)
+        {
+            const RegisteredMaterialInfo& registeredMaterialInfo = mRegisteredMaterialInfos[slotIndex];
+            if (SharedPtr<Material> material = registeredMaterialInfo.material.lock())
+            {
+                material->UseResources(builder, syncs);
+            }
+        }
+    }
+
+    SharedPtr<GraphicsPipeline> MaterialManager::GetOrCreateMaterialPipeline(SharedPtr<Material> material, const MaterialPipelineStateInfo& stateInfo)
     {
         const Uint64 shaderHash = material->GetMaterialHash();
 
@@ -218,7 +409,7 @@ namespace cube
         if (!pixelShader)
         {
             FrameString getMaterialShaderCode = Format<FrameString>(
-                CUBE_T("MaterialInput GetMaterialInput(MaterialShaderParameterList materialParams, PSInput psInput)\n")
+                CUBE_T("MaterialInput GetMaterialInput(MaterialInfo materialInfo, PSInput psInput)\n")
                 CUBE_T("{{\n")
                 CUBE_T("    MaterialInput input = {{}};\n")
                 CUBE_T("\n")
@@ -282,18 +473,28 @@ namespace cube
         });
     }
 
-    void MaterialShaderManager::ClearMaterialShaderCaches()
+    void MaterialManager::ClearMaterialShaderCaches()
     {
         mMaterialPixelShaders.clear();
         mMaterialVertexShaders.clear();
     }
 
-    void MaterialShaderManager::Initialize()
+    void MaterialManager::ResizeMaterialInfo(Uint32 newNumSlot)
     {
-    }
+        CHECK_FORMAT(mRegisteredMaterialInfos.size() <= newNumSlot, "Only growing is allowed.");
 
-    void MaterialShaderManager::Shutdown()
-    {
-        ClearMaterialShaderCaches();
+        Uint32 oldNumSlot = static_cast<Uint32>(mRegisteredMaterialInfos.size());
+
+        mRegisteredMaterialInfos.resize(newNumSlot);
+
+        Vector<int> newFreeMaterialInfoSlotIndices;
+        for (Uint32 slot = oldNumSlot; slot < newNumSlot; ++slot)
+        {
+            newFreeMaterialInfoSlotIndices.push_back(static_cast<int>(slot));
+        }
+        std::reverse(newFreeMaterialInfoSlotIndices.begin(), newFreeMaterialInfoSlotIndices.end());
+        newFreeMaterialInfoSlotIndices.insert(newFreeMaterialInfoSlotIndices.end(), mFreeMaterialInfoSlotIndices.begin(), mFreeMaterialInfoSlotIndices.end());
+
+        mFreeMaterialInfoSlotIndices = std::move(newFreeMaterialInfoSlotIndices);
     }
 } // namespace cube
