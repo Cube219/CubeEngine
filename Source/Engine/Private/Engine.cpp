@@ -5,15 +5,15 @@
 #include "implot.h"
 
 #include "Allocator/FrameAllocator.h"
+#include "CameraSystem.h"
 #include "Logger.h"
+#include "ModelLoaderSystem.h"
 #include "Platform/FileSystem.h"
 #include "Platform/Platform.h"
 #include "Platform/PlatformDebug.h"
 #include "Renderer/Renderer.h"
 #include "Scene/Scene.h"
-#include "Systems/CameraSystem.h"
-#include "Systems/ModelLoaderSystem.h"
-#include "Systems/StatsSystem.h"
+#include "StatsSystem.h"
 
 namespace cube
 {

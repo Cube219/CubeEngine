@@ -6,13 +6,13 @@
 #include "CubeMath.h"
 #include "Engine.h"
 #include "Logger.h"
+#include "ModelLoader/GLTFModelLoader.h"
+#include "ModelLoader/ObjModelLoader.h"
 #include "RenderCore/Mesh.h"
 #include "RenderCore/MeshHelper.h"
 #include "Renderer/Renderer.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneObject.h"
-#include "Systems/ModelLoader/GLTFModelLoader.h"
-#include "Systems/ModelLoader/ObjModelLoader.h"
 
 namespace cube
 {

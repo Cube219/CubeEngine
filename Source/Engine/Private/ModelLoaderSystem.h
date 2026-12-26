@@ -4,7 +4,7 @@
 
 #include "Vector.h"
 #include "RenderCore/Mesh.h"
-#include "Systems/ModelLoader/IModelLoader.h"
+#include "ModelLoader/IModelLoader.h"
 
 namespace cube
 {

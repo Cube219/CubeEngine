@@ -8,6 +8,13 @@ set(PUBLIC_FILES
     Public/EngineHeader.h
 )
 set(PRIVATE_FILES
+    Private/ModelLoader/GLTFModelLoader.cpp
+    Private/ModelLoader/GLTFModelLoader.h
+    Private/ModelLoader/IModelLoader.h
+    Private/ModelLoader/ObjModelLoader.cpp
+    Private/ModelLoader/ObjModelLoader.h
+    Private/ModelLoaderSystem.cpp
+    Private/ModelLoaderSystem.h
     Private/RenderCore/AccelerationStructure.cpp
     Private/RenderCore/AccelerationStructure.h
     Private/RenderCore/Material.cpp
@@ -61,17 +68,10 @@ set(PRIVATE_FILES
     Private/Scene/Scene.h
     Private/Scene/SceneObject.cpp
     Private/Scene/SceneObject.h
-    Private/Systems/CameraSystem.cpp
-    Private/Systems/CameraSystem.h
-    Private/Systems/ModelLoader/IModelLoader.h
-    Private/Systems/ModelLoader/GLTFModelLoader.cpp
-    Private/Systems/ModelLoader/GLTFModelLoader.h
-    Private/Systems/ModelLoader/ObjModelLoader.cpp
-    Private/Systems/ModelLoader/ObjModelLoader.h
-    Private/Systems/ModelLoaderSystem.cpp
-    Private/Systems/ModelLoaderSystem.h
-    Private/Systems/StatsSystem.cpp
-    Private/Systems/StatsSystem.h
+    Private/CameraSystem.cpp
+    Private/CameraSystem.h
+    Private/StatsSystem.cpp
+    Private/StatsSystem.h
     Private/Engine.cpp
 )
 
