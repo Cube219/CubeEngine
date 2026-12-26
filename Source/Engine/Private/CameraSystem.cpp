@@ -6,6 +6,7 @@
 #include "Engine.h"
 #include "MatrixUtility.h"
 #include "Platform/Platform.h"
+#include "RenderSystem.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/RenderView.h"
 
@@ -167,7 +168,7 @@ namespace cube
             .width = platform::Platform::GetWindowWidth(),
             .height = platform::Platform::GetWindowHeight(),
         });
-        if (Renderer* renderer = Engine::GetRenderer())
+        if (Renderer* renderer = RenderSystem::GetRenderer())
         {
             renderer->SetRenderView(mRenderView);
         }
@@ -177,7 +178,7 @@ namespace cube
 
     void CameraSystem::Shutdown()
     {
-        if (Renderer* renderer = Engine::GetRenderer())
+        if (Renderer* renderer = RenderSystem::GetRenderer())
         {
             renderer->SetRenderView(nullptr);
         }

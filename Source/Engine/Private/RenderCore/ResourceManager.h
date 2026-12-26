@@ -6,14 +6,14 @@ namespace cube
 {
     class BLASResource;
     class RGBuilder;
-    class Renderer;
 
     class ResourceManager
     {
     public:
         using PreprocessTaskFunction = std::function<void(RGBuilder&)>;
 
-        ResourceManager(Renderer& renderer);
+        ResourceManager() = default;
+        ~ResourceManager() = default;
 
         void QueuePreprocessTask(PreprocessTaskFunction&& task);
         void ExecutePreprocessTasks(RGBuilder& builder);
@@ -24,8 +24,6 @@ namespace cube
         bool HasBLASBuildTask() const { return !mBLASesToBuild.empty(); }
 
     private:
-        Renderer& mRenderer;
-
         Vector<PreprocessTaskFunction> mPreprocessTasks;
         Vector<SharedPtr<BLASResource>> mBLASesToBuild;
         Uint32 mScratchBufferAlignment = 0;

@@ -13,6 +13,9 @@
 
 namespace cube
 {
+    CUBE_REGISTER_SHADER_PARAMETER_LIST(ObjectShaderParameterList);
+    CUBE_REGISTER_SHADER_PARAMETER_LIST(SubMeshShaderParameterList);
+
     // ===== Resources =====
 
     RGResource::RGResource(Int32 index, StringView debugName)
@@ -266,8 +269,7 @@ namespace cube
 
     // ===== Builder =====
 
-    RGBuilder::RGBuilder(Renderer& renderer)
-        : mRenderer(renderer)
+    RGBuilder::RGBuilder()
     {
     }
 
@@ -448,7 +450,7 @@ namespace cube
     {
         if (!mDummyBlackTexture2D.IsValid())
         {
-            RGTextureHandle rgTexture = RegisterTexture(mRenderer.GetDummyBlackTexture2D()->GetGAPITexture());
+            RGTextureHandle rgTexture = RegisterTexture(RenderSystem::GetDummyBlackTexture2D()->GetGAPITexture());
             mDummyBlackTexture2D = CreateSRV(rgTexture);
         }
 
@@ -459,7 +461,7 @@ namespace cube
     {
         if (!mDummyBlackTextureCube.IsValid())
         {
-            RGTextureHandle rgTexture = RegisterTexture(mRenderer.GetDummyBlackTextureCube()->GetGAPITexture());
+            RGTextureHandle rgTexture = RegisterTexture(RenderSystem::GetDummyBlackTextureCube()->GetGAPITexture());
             mDummyBlackTextureCube = CreateSRV(rgTexture);
         }
 
@@ -470,7 +472,7 @@ namespace cube
     {
         if (!mDummyWhiteTexture2D.IsValid())
         {
-            RGTextureHandle rgTexture = RegisterTexture(mRenderer.GetDummyWhiteTexture2D()->GetGAPITexture());
+            RGTextureHandle rgTexture = RegisterTexture(RenderSystem::GetDummyWhiteTexture2D()->GetGAPITexture());
             mDummyWhiteTexture2D = CreateSRV(rgTexture);
         }
 
@@ -667,9 +669,9 @@ namespace cube
                 }
                 if (!material)
                 {
-                    material = mRenderer.GetDefaultMaterial();
+                    material = RenderSystem::GetDefaultMaterial();
                 }
-                SharedPtr<GraphicsPipeline> pipeline = mRenderer.GetMaterialManager().GetOrCreateMaterialPipeline(material, materialStateInfo);
+                SharedPtr<GraphicsPipeline> pipeline = RenderSystem::GetMaterialManager().GetOrCreateMaterialPipeline(material, materialStateInfo);
 
                 // HLSL does not apply baseVertex in SV_VertexID and later added SV_BaseVertexLocation in SM 6.8.
                 // So transfer it via shader parameter and set 0 in DrawIndexed.
@@ -1249,7 +1251,7 @@ namespace cube
     {
         CHECK(mPhase == Phase::TrackingResources);
 
-        GAPI& gapi = mRenderer.GetGAPI();
+        GAPI& gapi = RenderSystem::GetGAPI();
 
         const int numPasses = static_cast<int>(mPasses.size());
         for (int i = 0; i < numPasses; ++i)
@@ -1275,7 +1277,7 @@ namespace cube
             }
         }
 
-        mRenderer.GetShaderParameterListManager().FlushToGPUBuffer();
+        RenderSystem::GetShaderParameterListManager().FlushToGPUBuffer();
     }
 
     void RGBuilder::ResolveBarriers()

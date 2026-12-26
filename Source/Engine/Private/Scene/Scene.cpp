@@ -1,12 +1,11 @@
 #include "Scene.h"
 
 #include "Allocator/FrameAllocator.h"
-#include "Engine.h"
 #include "GAPI_AccelerationStructure.h"
 #include "RenderCore/AccelerationStructure.h"
 #include "RenderCore/Mesh.h"
 #include "RenderCore/RenderGraph.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "SceneObject.h"
 
 namespace cube
@@ -15,8 +14,7 @@ namespace cube
     {
         mSceneTransformMatrix = Matrix::Identity();
 
-        Renderer* renderer = Engine::GetRenderer();
-        GAPI& gAPI = renderer->GetGAPI();
+        GAPI& gAPI = RenderSystem::GetGAPI();
 
         if (useRayTracingScene && gAPI.GetInfo().supportsHWRT)
         {
@@ -82,11 +80,9 @@ namespace cube
         // no longer has to resource tracking.
         const Vector<UniquePtr<SceneObject>>& sceneObjects = mScene.GetSceneObjects();
 
-        Renderer* renderer = Engine::GetRenderer();
-        GAPI& gAPI = renderer->GetGAPI();
+        GAPI& gAPI = RenderSystem::GetGAPI();
 
-        CHECK_FORMAT(!(renderer->GetResourceManager().HasBLASBuildTask()), "All BLASes should be built before updating TLAS.");
-
+        CHECK_FORMAT(!(RenderSystem::GetResourceManager().HasBLASBuildTask()), "All BLASes should be built before updating TLAS.");
         Uint32 lastNumInstances = mBLASInstances.size();
 
         mBLASInstances.clear();

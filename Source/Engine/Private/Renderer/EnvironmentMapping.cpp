@@ -2,11 +2,14 @@
 
 #include "imgui.h"
 
+#include "Engine.h"
 #include "GAPI_Shader.h"
 #include "RenderCore/Pipeline.h"
 #include "RenderCore/Mesh.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/Shader.h"
+#include "RenderSystem.h"
+#include "Renderer.h"
 #include "Allocator/FrameAllocator.h"
 
 namespace cube
@@ -78,7 +81,7 @@ namespace cube
         {
             platform::FilePath skyboxShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("Skybox.slang");
 
-            mSkyboxVS = mRenderer.GetShaderManager().CreateShader({
+            mSkyboxVS = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Vertex,
                     .language = gapi::ShaderLanguage::Slang,
@@ -88,7 +91,7 @@ namespace cube
                 .debugName = CUBE_T("SkyboxVS")
             });
             CHECK(mSkyboxVS);
-            mSkyboxPS = mRenderer.GetShaderManager().CreateShader({
+            mSkyboxPS = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Pixel,
                     .language = gapi::ShaderLanguage::Slang,
@@ -115,7 +118,7 @@ namespace cube
         {
             platform::FilePath environmentMappingShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("EnvironmentMapping.slang");
 
-            mGenerateIrradianceMapShader = mRenderer.GetShaderManager().CreateShader({
+            mGenerateIrradianceMapShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "GenerateIrradianceMapCS"
@@ -129,7 +132,7 @@ namespace cube
                 .shader = mGenerateIrradianceMapShader
             };
 
-            mGenerateIntegratedBRDFLUTShader = mRenderer.GetShaderManager().CreateShader({
+            mGenerateIntegratedBRDFLUTShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "GenerateIntegratedBRDFLUTCS"
@@ -143,7 +146,7 @@ namespace cube
                 .shader = mGenerateIntegratedBRDFLUTShader
             };
 
-            mGeneratePrefilterMapShader = mRenderer.GetShaderManager().CreateShader({
+            mGeneratePrefilterMapShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "GeneratePrefilterMapCS"
@@ -157,7 +160,7 @@ namespace cube
                 .shader = mGeneratePrefilterMapShader
             };
 
-            mPrefilterMapSampler = mRenderer.GetSamplerManager().GetSampler({
+            mPrefilterMapSampler = RenderSystem::GetSamplerManager().GetSampler({
                 .minFilter = gapi::SamplerFilterType::Linear,
                 .magFilter = gapi::SamplerFilterType::Linear,
                 .mipFilter = gapi::SamplerFilterType::Linear,
@@ -347,7 +350,7 @@ namespace cube
             : gapi::RasterizerState::FillMode::Solid;
         builder.ApplyRenderTargetFormatsFromCurrentRenderPass(mSkyboxPipelineInfo);
 
-        SharedPtr<GraphicsPipeline> skyboxPipeline = mRenderer.GetPipelineManager().GetOrCreateGraphicsPipeline({
+        SharedPtr<GraphicsPipeline> skyboxPipeline = RenderSystem::GetPipelineManager().GetOrCreateGraphicsPipeline({
             .pipelineInfo = mSkyboxPipelineInfo,
             .debugName = CUBE_T("SkyboxPipeline")
         });
@@ -495,7 +498,7 @@ namespace cube
     {
         CHECK(mIBLTexture);
 
-        mDiffuseIrradianceMap = mRenderer.GetGAPI().CreateTexture({
+        mDiffuseIrradianceMap = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = {
                 .format = gapi::ElementFormat::RGBA16_Float,
@@ -507,7 +510,7 @@ namespace cube
             .debugName = CUBE_T("Irradiance Map")
         });
 
-        mRenderer.GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
+        RenderSystem::GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
         {
             GenerateIrradianceMap(builder);
         });
@@ -530,7 +533,7 @@ namespace cube
             RGTextureHandle dstDiffuseEnvMap = builder.RegisterTexture(mDiffuseIrradianceMap);
             RGTextureUAVHandle dstDiffuseEnvMapUAV = builder.CreateUAV(dstDiffuseEnvMap);
 
-            SharedPtr<ComputePipeline> generateIrradianceMapPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> generateIrradianceMapPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mGenerateIrradianceMapPipelineInfo,
                 .debugName = CUBE_T("GenerateIrradianceMap Pipeline")
             });
@@ -570,7 +573,7 @@ namespace cube
 
     void EnvironmentMapping::QueueGenerateIntegratedBRDFLUT()
     {
-        mIntegratedBRDFLUT = mRenderer.GetGAPI().CreateTexture({
+        mIntegratedBRDFLUT = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = {
                 .format = gapi::ElementFormat::RG16_Float,
@@ -582,7 +585,7 @@ namespace cube
             .debugName = CUBE_T("IntegratedBRDF LUT")
         });
 
-        mRenderer.GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
+        RenderSystem::GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
         {
             GenerateIntegratedBRDFLUT(builder);
         });
@@ -601,7 +604,7 @@ namespace cube
             RGTextureHandle dstIntegratedBRDFLUT = builder.RegisterTexture(mIntegratedBRDFLUT);
             RGTextureUAVHandle dstIntegratedBRDFLUTUAV = builder.CreateUAV(dstIntegratedBRDFLUT);
 
-            SharedPtr<ComputePipeline> generateIntegratedBRDFLUTPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> generateIntegratedBRDFLUTPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mGenerateIntegratedBRDFLUTPipelineInfo,
                 .debugName = CUBE_T("GenerateIntegratedBRDFLUT Pipeline")
             });
@@ -639,7 +642,7 @@ namespace cube
     {
         CHECK(mIBLTexture);
 
-        mPrefilterMap = mRenderer.GetGAPI().CreateTexture({
+        mPrefilterMap = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = {
                 .format = gapi::ElementFormat::RGBA16_Float,
@@ -652,7 +655,7 @@ namespace cube
             .debugName = CUBE_T("Prefilter Map")
         });
 
-        mRenderer.GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
+        RenderSystem::GetResourceManager().QueuePreprocessTask([this](RGBuilder& builder)
         {
             GeneratePrefilterMap(builder);
         });
@@ -674,7 +677,7 @@ namespace cube
             RGTextureSRVHandle srcIBLSRV = builder.CreateSRV(srcIBL);
             RGTextureHandle dstPrefilterMap = builder.RegisterTexture(mPrefilterMap);
 
-            SharedPtr<ComputePipeline> generatePrefilterMapPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> generatePrefilterMapPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mGeneratePrefilterMapPipelineInfo,
                 .debugName = CUBE_T("GeneratePrefilterMap Pipeline")
             });

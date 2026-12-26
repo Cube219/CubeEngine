@@ -12,7 +12,6 @@ namespace cube
 {
     class GAPI;
     class RGBuilder;
-    class Renderer;
     class TextureResource;
 
     namespace gapi
@@ -32,7 +31,7 @@ namespace cube
     class TextureManager
     {
     public:
-        TextureManager(Renderer& renderer);
+        TextureManager() = default;
         ~TextureManager() = default;
 
         void Initialize(GAPI* gapi, Uint32 numGPUSync);
@@ -42,7 +41,6 @@ namespace cube
 
     private:
         GAPI* mGAPI;
-        Renderer& mRenderer;
 
         SharedPtr<Shader> mGenerateMipmapsShader;
         ComputePipelineInfo mGenerateMipmapsPipelineInfo;

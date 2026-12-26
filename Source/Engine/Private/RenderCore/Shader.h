@@ -7,7 +7,7 @@
 namespace cube
 {
     class GAPI;
-    class Renderer;
+    class RenderSystem;
     class ShaderManager;
 
     // ===== Shader =====
@@ -88,7 +88,7 @@ namespace cube
     class ShaderManager
     {
     public:
-        ShaderManager(Renderer& renderer);
+        ShaderManager() = default;
         ~ShaderManager() = default;
 
         void Initialize(bool useDebugMode);
@@ -102,11 +102,9 @@ namespace cube
         void RecompileShaders(bool forceAll = false);
 
     private:
-        friend class Renderer;
+        friend class RenderSystem;
 
-        Renderer& mRenderer;
-
-        bool mUseDebugMode; // Modified in Renderer directly
+        bool mUseDebugMode; // Modified in RenderSystem directly
 
         Set<Shader*> mCreatedShaders;
     };

@@ -3,7 +3,7 @@
 #include "Checker.h"
 #include "Engine.h"
 #include "Logger.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -157,11 +157,6 @@ namespace cube
         }
     }
 
-    PipelineManager::PipelineManager(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
-
     void PipelineManager::Initialize()
     {
     }
@@ -180,8 +175,8 @@ namespace cube
             return findIt->second;
         }
 
-        SharedPtr<GraphicsPipeline> pipeline = std::make_shared<GraphicsPipeline>(mRenderer.GetGAPI(), createInfo);
-        CHECK(mRenderer.GetShaderParameterListManager().ValidateShader(pipeline->GetMergedShaderReflection()));
+        SharedPtr<GraphicsPipeline> pipeline = std::make_shared<GraphicsPipeline>(RenderSystem::GetGAPI(), createInfo);
+        CHECK(RenderSystem::GetShaderParameterListManager().ValidateShader(pipeline->GetMergedShaderReflection()));
         mCachedGraphicsPipelines[hashValue] = pipeline;
 
         return pipeline;
@@ -196,8 +191,8 @@ namespace cube
             return findIt->second;
         }
 
-        SharedPtr<ComputePipeline> pipeline = std::make_shared<ComputePipeline>(mRenderer.GetGAPI(), createInfo);
-        CHECK(mRenderer.GetShaderParameterListManager().ValidateShader(pipeline->GetShaderReflection()));
+        SharedPtr<ComputePipeline> pipeline = std::make_shared<ComputePipeline>(RenderSystem::GetGAPI(), createInfo);
+        CHECK(RenderSystem::GetShaderParameterListManager().ValidateShader(pipeline->GetShaderReflection()));
         mCachedComputePipelines[hashValue] = pipeline;
 
         return pipeline;

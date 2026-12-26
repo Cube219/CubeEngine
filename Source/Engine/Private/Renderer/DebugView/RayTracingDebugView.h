@@ -11,7 +11,6 @@ namespace cube
     {
         class RayTracingPipeline;
     } // namespace gapi
-    class Renderer;
     class RGBuilder;
     class Scene;
     class Shader;
@@ -19,7 +18,7 @@ namespace cube
     class RayTracingDebugView
     {
     public:
-        RayTracingDebugView(Renderer& renderer);
+        RayTracingDebugView() = default;
         ~RayTracingDebugView();
         
         void Initialize(bool supportHWRT);
@@ -28,8 +27,6 @@ namespace cube
         bool RenderDebugView(RGBuilder& builder, const Scene& scene, RGTextureHandle colorTexture);
 
     private:
-        Renderer& mRenderer;
-
         bool mIsSupported;
 
         SharedPtr<Shader> mRayTracingDebugViewShader;

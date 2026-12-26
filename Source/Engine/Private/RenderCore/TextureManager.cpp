@@ -10,18 +10,13 @@
 #include "Platform/FileSystem.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/RenderGraphTypes.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "Shader.h"
 #include "Texture.h"
 
 namespace cube
 {
     CUBE_REGISTER_SHADER_PARAMETER_LIST(GenerateMipmapsShaderParameterList);
-
-    TextureManager::TextureManager(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
 
     void TextureManager::Initialize(GAPI* gapi, Uint32 numGPUSync)
     {
@@ -30,7 +25,7 @@ namespace cube
         {
             platform::FilePath shaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("GenerateMipmaps.slang");
 
-            mGenerateMipmapsShader = mRenderer.GetShaderManager().CreateShader({
+            mGenerateMipmapsShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .language = gapi::ShaderLanguage::Slang,
@@ -62,7 +57,7 @@ namespace cube
             return;
         }
 
-        SharedPtr<ComputePipeline> generateMipmapsPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+        SharedPtr<ComputePipeline> generateMipmapsPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
             .pipelineInfo = mGenerateMipmapsPipelineInfo,
             .debugName = CUBE_T("GenerateMipmapsComputePipeline")
         });

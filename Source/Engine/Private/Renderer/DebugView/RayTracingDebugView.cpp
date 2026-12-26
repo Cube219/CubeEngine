@@ -3,7 +3,7 @@
 #include "Allocator/FrameAllocator.h"
 #include "Engine.h"
 #include "RenderCore/RenderGraph.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "Scene/Scene.h"
 
 namespace cube
@@ -17,11 +17,6 @@ namespace cube
         CUBE_END_SHADER_PARAMETER_LIST
     };
     CUBE_REGISTER_SHADER_PARAMETER_LIST(RayTracingDebugViewShaderParameterList);
-
-    RayTracingDebugView::RayTracingDebugView(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
 
     RayTracingDebugView::~RayTracingDebugView()
     {
@@ -37,7 +32,7 @@ namespace cube
 
         platform::FilePath rayTracingDebugShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("RayTracingDebug.slang");
 
-        mRayTracingDebugViewShader = mRenderer.GetShaderManager().CreateShader(ShaderCreateInfo{
+        mRayTracingDebugViewShader = RenderSystem::GetShaderManager().CreateShader(ShaderCreateInfo{
             .shaderInfo = ShaderInfo{
                 .type = gapi::ShaderType::Compute,
                 .entryPoint = "RayTracingDebugViewCS",
@@ -82,7 +77,7 @@ namespace cube
         shaderParameters->tlas = BindlessTLAS{ .id = tlas->GetBindlessId() };
         shaderParameters->outColorTexture = colorTextureUAV;
 
-        SharedPtr<ComputePipeline> rayTracingDebugViewPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline(ComputePipelineCreateInfo{
+        SharedPtr<ComputePipeline> rayTracingDebugViewPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline(ComputePipelineCreateInfo{
             .pipelineInfo = mRayTracingDebugViewPipelineInfo,
             .debugName = CUBE_T("RayTracingDebugViewPipeline"),
         });

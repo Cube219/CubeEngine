@@ -8,14 +8,13 @@
 namespace cube
 {
     class RGBuilder;
-    class Renderer;
     class RenderGraph;
     class Shader;
 
     class RenderUtils
     {
     public:
-        RenderUtils(Renderer& renderer);
+        RenderUtils() = default;
         ~RenderUtils() = default;
 
         void Initialize();
@@ -24,8 +23,6 @@ namespace cube
         void CopyTexturePS(RGBuilder& builder, RGTextureHandle src, RGTextureHandle dst);
 
     private:
-        Renderer& mRenderer;
-
         SharedPtr<Shader> mFullScreenVS;
 
         SharedPtr<Shader> mCopyTexturePS;

@@ -4,17 +4,10 @@
 
 #include "Checker.h"
 #include "Engine.h"
-#include "GAPI_CommandList.h"
-#include "GAPI_Pipeline.h"
-#include "GAPI_SwapChain.h"
 #include "MatrixUtility.h"
-#include "Platform/FileSystem.h"
-#include "Platform/Platform.h"
-#include "RenderCore/Material.h"
-#include "RenderCore/MeshHelper.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/RenderGraphTypes.h"
-#include "RenderCore/Texture.h"
+#include "RenderSystem.h"
 #include "RenderView.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneObject.h"
@@ -22,105 +15,31 @@
 namespace cube
 {
     CUBE_REGISTER_SHADER_PARAMETER_LIST(GlobalShaderParameterList);
-    CUBE_REGISTER_SHADER_PARAMETER_LIST(ObjectShaderParameterList);
-    CUBE_REGISTER_SHADER_PARAMETER_LIST(SubMeshShaderParameterList);
 
     Renderer::Renderer()
-        : mShaderManager(*this)
-        , mTextureManager(*this)
-        , mPipelineManager(*this)
-        , mMaterialManager(*this, mShaderManager, mPipelineManager)
-        , mLightManager(*this)
-        , mTonemap(*this)
-        , mRenderUtils(*this)
-        , mResourceManager(*this)
-        , mTextureViewer(*this)
-        , mRayTracingDebugView(*this)
+        : mLightManager(*this)
     {
     }
 
-    void Renderer::Initialize(gapi::GAPIName gAPIName, const ImGUIContext& imGUIContext, Uint32 numGPUSync)
+    void Renderer::Initialize()
     {
-        CUBE_LOG(Info, Renderer, "Initialize renderer. (GAPI: {})", GAPINameToString(gAPIName));
-
-        mNumGPUSync = numGPUSync;
-        mCurrentRenderingFrame = 0;
-
-        // GAPI init
-        platform::FilePath dLibPath;
-        switch (gAPIName)
-        {
-        case gapi::GAPIName::DX12:
-            dLibPath = platform::FilePath(CUBE_T("CE-GAPI_DX12"));
-            break;
-        case gapi::GAPIName::Metal:
-            dLibPath = platform::FilePath(CUBE_T("CE-GAPI_Metal"));
-            break;
-
-        case gapi::GAPIName::Unknown:
-        default:
-            CHECK_FORMAT(false, "Invalid GAPIName: {}", (int)gAPIName);
-            break;
-        }
-
-        mGAPI_DLib = platform::Platform::LoadDLib(dLibPath);
-        CHECK_FORMAT(mGAPI_DLib, "Cannot load GAPI library! (Name: {})", dLibPath.ToString());
-
-        using CreateGAPIFunction = GAPI* (*)();
-        auto createGAPIFunc = reinterpret_cast<CreateGAPIFunction>(mGAPI_DLib->GetFunction(CUBE_T("CreateGAPI")));
-        mGAPI = SharedPtr<GAPI>(createGAPIFunc());
-
-        mGAPI->Initialize({
-            .numGPUSync = numGPUSync,
-            .enableDebugLayer = true,
-            .imGUI = imGUIContext
-        });
-
-        mBackbufferFormat = gapi::ElementFormat::RGBA8_UNorm;
         mColorFormat = gapi::ElementFormat::RG11B10_Float;
         mDepthStencilFormat = gapi::ElementFormat::D32_Float;
 
-        mUploadManager.Initialize(mGAPI.get());
-
-        mShaderParameterListManager.Initialize(mGAPI.get(), mNumGPUSync);
-        mShaderManager.Initialize(false);
-        mTextureManager.Initialize(mGAPI.get(), mNumGPUSync);
-        mSamplerManager.Initialize(mGAPI.get());
-        mPipelineManager.Initialize();
-        mMaterialManager.Initialize();
         mLightManager.Initialize();
-
-        mRenderImGUI = (imGUIContext.context != nullptr);
-
-        mCommandList = mGAPI->CreateCommandList({
-            .debugName = CUBE_T("MainCommandList")
-        });
-
-        mBackbufferWidth = platform::Platform::GetWindowWidth();
-        mBackbufferHeight = platform::Platform::GetWindowHeight();
-        mSwapChain = mGAPI->CreateSwapChain({
-            .width = mBackbufferWidth,
-            .height = mBackbufferHeight,
-            .vsync = true,
-            .backbufferFormat = mBackbufferFormat,
-            .backbufferCount = 2,
-            .debugName = CUBE_T("MainSwapChain"),
-        });
 
         mTonemap.Initialize();
         mRenderUtils.Initialize();
 
-        mTextureViewer.Initialize(mNumGPUSync);
-        mRayTracingDebugView.Initialize(mGAPI->GetInfo().supportsHWRT);
+        mTextureViewer.Initialize(RenderSystem::GetNumGPUSync());
+        mRayTracingDebugView.Initialize(RenderSystem::GetGAPI().GetInfo().supportsHWRT);
 
         LoadResources();
     }
 
-    void Renderer::Shutdown(const ImGUIContext& imGUIContext)
+    void Renderer::Shutdown()
     {
-        CUBE_LOG(Info, Renderer, "Shutdown renderer.");
-
-        mGAPI->WaitAllGPUSync();
+        // RenderSystem::GetGAPI().WaitAllGPUSync();
 
         ClearResources();
 
@@ -132,24 +51,7 @@ namespace cube
         mRenderUtils.Shutdown();
         mTonemap.Shutdown();
 
-        mCurrentBackbuffer = nullptr;
-        mSwapChain = nullptr;
-
-        mCommandList = nullptr;
-
         mLightManager.Shutdown();
-        mMaterialManager.Shutdown();
-        mPipelineManager.Shutdown();
-        mSamplerManager.Shutdown();
-        mTextureManager.Shutdown();
-        mShaderManager.Shutdown();
-        mShaderParameterListManager.Shutdown();
-
-        mUploadManager.Shutdown();
-
-        mGAPI->Shutdown(imGUIContext);
-        mGAPI = nullptr;
-        mGAPI_DLib = nullptr;
     }
 
     void Renderer::OnLoopImGUIContent()
@@ -164,21 +66,6 @@ namespace cube
         if (ImGui::TreeNodeEx("PostProcess", ImGuiTreeNodeFlags_DefaultOpen))
         {
             mTonemap.OnLoopImGUIContent();
-
-            ImGui::TreePop();
-        }
-
-        if (ImGui::TreeNodeEx("Shader", ImGuiTreeNodeFlags_DefaultOpen))
-        {
-            if (ImGui::Checkbox("Shader Debug Mode", &mShaderManager.mUseDebugMode))
-            {
-                mShaderManager.RecompileShaders(true);
-            }
-
-            if (ImGui::Button("RecompileShader"))
-            {
-                mShaderManager.RecompileShaders(false);
-            }
 
             ImGui::TreePop();
         }
@@ -205,89 +92,21 @@ namespace cube
         mTextureViewer.OnLoopImGUI();
     }
 
-    void Renderer::BeginImGUI()
+    void Renderer::Render(gapi::CommandList& commandList)
     {
-        mGAPI->BeginImGUI();
-    }
-
-    void Renderer::RenderAndPresent()
-    {
-        mCurrentRenderingFrame++;
-        mGAPI->BeginRenderingFrame();
-        mShaderParameterListManager.MoveNextFrame();
         mTextureViewer.MoveToNextFrame();
 
-        ResizeSwapChainIfNeeded();
+        RGBuilder builder;
 
-        mSwapChain->AcquireNextImage();
-        mCurrentBackbuffer = mSwapChain->GetCurrentBackbuffer();
-        // TODO: Merge all command list and submit at one in each frame.
-        //   Check ImGUI comment list.
-        mCommandList->Reset();
-        {
-            mCommandList->Begin();
-
-            mCommandList->SetResourceBarrier({
-                .resourceType = gapi::ResourceBarrier::ResourceType::Texture,
-                .texture = mCurrentBackbuffer,
-                .subresourceIndex = 0,
-                .syncSrc = gapi::ResourceSyncFlag::None,
-                .syncDst = gapi::ResourceSyncFlag::None,
-                .accessSrc = gapi::ResourceAccessFlag::NoAccess,
-                .accessDst = gapi::ResourceAccessFlag::NoAccess,
-                .layoutSrc = gapi::ResourceLayout::Present,
-                .layoutDst = gapi::ResourceLayout::Common_Direct,
-            });
-
-            mCommandList->End();
-            mCommandList->Submit();
-        }
-
-        mGAPI->OnBeforeRender();
-
-        RGBuilder builder(*this);
-
-        mResourceManager.ExecutePreprocessTasks(builder);
-        mResourceManager.ExecuteBLASBuilds(builder);
+        RenderSystem::GetResourceManager().ExecutePreprocessTasks(builder);
+        RenderSystem::GetResourceManager().ExecuteBLASBuilds(builder);
         if (Scene* scene = Engine::GetScene())
         {
-            scene->UpdateRenderScene(builder, mCurrentRenderingFrame);
+            scene->UpdateRenderScene(builder, RenderSystem::GetCurrentRenderingFrame());
         }
 
         RenderImpl(builder);
-        builder.ExecuteAndSubmit(*mCommandList);
-
-        mGAPI->OnAfterRender();
-
-        if (mRenderImGUI)
-        {
-            ImGui::Render();
-        }
-
-        mGAPI->OnBeforePresent(mCurrentBackbuffer.get());
-        mCommandList->Reset();
-        {
-            mCommandList->Begin();
-
-            mCommandList->SetResourceBarrier({
-                .resourceType = gapi::ResourceBarrier::ResourceType::Texture,
-                .texture = mCurrentBackbuffer,
-                .subresourceIndex = 0,
-                .syncSrc = gapi::ResourceSyncFlag::None,
-                .syncDst = gapi::ResourceSyncFlag::None,
-                .accessSrc = gapi::ResourceAccessFlag::NoAccess,
-                .accessDst = gapi::ResourceAccessFlag::NoAccess,
-                .layoutSrc = gapi::ResourceLayout::Common_Direct,
-                .layoutDst = gapi::ResourceLayout::Present,
-            });
-
-            mCommandList->End();
-            mCommandList->Submit();
-        }
-        mSwapChain->Present();
-        mGAPI->OnAfterPresent();
-
-        mGAPI->EndRenderingFrame();
+        builder.ExecuteAndSubmit(commandList);
     }
 
     void Renderer::SetRenderView(SharedPtr<RenderView> renderView)
@@ -298,22 +117,6 @@ namespace cube
     SharedPtr<RenderView> Renderer::GetRenderView() const
     {
         return mRenderView;
-    }
-
-    float Renderer::GetGPUTimeMS() const
-    {
-        gapi::TimestampRangeList timestampRangeList = mGAPI->GetLastTimestampRangeList();
-
-        const Vector<gapi::TimestampRange>& timestampRanges = timestampRangeList.timestampRanges;
-        if (timestampRanges.size() >= 1)
-        {
-            const Uint64 gpuTime = (timestampRanges[0].endTime - timestampRanges[0].beginTime);
-            return static_cast<float>(static_cast<double>(gpuTime) / static_cast<double>(timestampRangeList.frequency) * 1000.0);
-        }
-        else
-        {
-            return 0.0f;
-        }
     }
 
     void Renderer::RenderImpl(RGBuilder& builder)
@@ -351,8 +154,9 @@ namespace cube
                     commandList.SetPrimitiveTopology(gapi::PrimitiveTopology::TriangleList);
                 });
 
-            mMaterialManager.UpdateMaterialInfoBuffer(builder);
-            mMaterialManager.BindMaterialShaderParameterList(builder);
+            MaterialManager& materialManager = RenderSystem::GetMaterialManager();
+            materialManager.UpdateMaterialInfoBuffer(builder);
+            materialManager.BindMaterialShaderParameterList(builder);
 
             gapi::TextureInfo colorTextureInfo = {
                 .format = mColorFormat,
@@ -378,7 +182,7 @@ namespace cube
                 RenderMainPass(builder, colorTexture, depthStencil);
             }
 
-            mMaterialManager.UnbindMaterialShaderParameterList(builder);
+            materialManager.UnbindMaterialShaderParameterList(builder);
 
             const gapi::TextureInfo tonemappedColorTextureInfo = {
                 .format = mColorFormat,
@@ -390,7 +194,7 @@ namespace cube
             RGTextureHandle tonemappedColor = builder.CreateTexture(tonemappedColorTextureInfo, CUBE_T("Tonemapped Color"));
             mTonemap.Execute(builder, colorTexture, tonemappedColor);
 
-            RGTextureHandle backbuffer = builder.RegisterTexture(mCurrentBackbuffer, gapi::ResourceLayout::Common_Direct, gapi::ResourceLayout::Common_Direct);
+            RGTextureHandle backbuffer = builder.RegisterTexture(RenderSystem::GetCurrentBackbuffer(), gapi::ResourceLayout::Common_Direct, gapi::ResourceLayout::Common_Direct);
             mRenderUtils.CopyTexturePS(builder, tonemappedColor, backbuffer);
 
             {
@@ -398,31 +202,6 @@ namespace cube
 
                 mTextureViewer.Update(builder);
             }
-        }
-    }
-
-    void Renderer::ResizeSwapChainIfNeeded()
-    {
-        if (mRenderView == nullptr)
-        {
-            return;
-        }
-
-        const Uint32 width = mRenderView->GetWidth();
-        const Uint32 height = mRenderView->GetHeight();
-
-        if (mBackbufferWidth != width || mBackbufferHeight != height)
-        {
-            mGAPI->WaitAllGPUSync();
-
-            mCurrentBackbuffer = nullptr;
-            if (mSwapChain)
-            {
-                mSwapChain->Resize(width, height);
-            }
-
-            mBackbufferWidth = width;
-            mBackbufferHeight = height;
         }
     }
 
@@ -497,10 +276,12 @@ namespace cube
 
         if (mShowAxis)
         {
+            SharedPtr<Mesh> boxMesh = RenderSystem::GetBoxMesh();
+
             FrameVector<RGBuilder::DrawMeshInfo> drawAxisMeshInfos;
             WeakPtr<Material> xAxisMaterial = mXAxisMaterial;
             drawAxisMeshInfos.push_back({
-                .mesh = mBoxMesh,
+                .mesh = boxMesh,
                 .rasterizerState = mainPassRasterizerState,
                 .depthStencilState = mainPassDepthStencilState,
                 .materials = { &xAxisMaterial, 1 },
@@ -508,7 +289,7 @@ namespace cube
             });
             WeakPtr<Material> yAxisMaterial = mYAxisMaterial;
             drawAxisMeshInfos.push_back({
-                .mesh = mBoxMesh,
+                .mesh = boxMesh,
                 .rasterizerState = mainPassRasterizerState,
                 .depthStencilState = mainPassDepthStencilState,
                 .materials = { &yAxisMaterial, 1 },
@@ -516,7 +297,7 @@ namespace cube
             });
             WeakPtr<Material> zAxisMaterial = mZAxisMaterial;
             drawAxisMeshInfos.push_back({
-                .mesh = mBoxMesh,
+                .mesh = boxMesh,
                 .rasterizerState = mainPassRasterizerState,
                 .depthStencilState = mainPassDepthStencilState,
                 .materials = { &zAxisMaterial, 1 },
@@ -534,41 +315,6 @@ namespace cube
 
     void Renderer::LoadResources()
     {
-        // Use default mesh metadata.
-        mBoxMesh = std::make_shared<Mesh>(MeshHelper::GenerateBoxMeshData(), MeshMetadata{});
-        mDefaultMaterial = Material::Create(CUBE_T("DefaultMaterial"));
-
-        {
-            Array<Uint32, 6> dummyValue;
-            memset(dummyValue.data(), 0, sizeof(Uint32) * dummyValue.size());
-            TextureResourceCreateInfo dummyTextureCreateInfo = {
-                .textureInfo = {
-                    .format = gapi::ElementFormat::RGBA8_UNorm,
-                    .type = gapi::TextureType::Texture2D,
-                    .width = 1,
-                    .height = 1,
-                },
-                .data = BlobView(dummyValue.data(), sizeof(Uint32)),
-                .bytesPerElement = sizeof(Uint32),
-                .debugName = CUBE_T("DummyBlackTexture2D")
-            };
-            mDummyBlackTexture2D = TextureResource::Create(dummyTextureCreateInfo);
-            dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::TextureCube;
-            dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32) * 6);
-            dummyTextureCreateInfo.debugName = CUBE_T("DummyBlackTextureCube");
-            mDummyBlackTexture2DSRV = mDummyBlackTexture2D->GetGAPITexture()->CreateSRV({});
-
-            mDummyBlackTextureCube = TextureResource::Create(dummyTextureCreateInfo);
-            mDummyBlackTextureCubeSRV = mDummyBlackTextureCube->GetGAPITexture()->CreateSRV({});
-
-            memset(dummyValue.data(), 0xFF, sizeof(Uint32) * dummyValue.size());
-            dummyTextureCreateInfo.textureInfo.type = gapi::TextureType::Texture2D;
-            dummyTextureCreateInfo.data = BlobView(dummyValue.data(), sizeof(Uint32));
-            dummyTextureCreateInfo.debugName = CUBE_T("DummyWhiteTexture2D");
-            mDummyWhiteTexture2D = TextureResource::Create(dummyTextureCreateInfo);
-            mDummyWhiteTexture2DSRV = mDummyWhiteTexture2D->GetGAPITexture()->CreateSRV({});
-        }
-
         {
             mXAxisTransformMatrix = MatrixUtility::GetScale(4.0f, 0.2f, 0.2f) + MatrixUtility::GetTranslation_Add(2, 0, 0);
             mXAxisMaterial = Material::Create(CUBE_T("XAxisMaterial"));
@@ -593,15 +339,5 @@ namespace cube
         mZAxisMaterial = nullptr;
         mYAxisMaterial = nullptr;
         mXAxisMaterial = nullptr;
-
-        mDummyWhiteTexture2DSRV = nullptr;
-        mDummyWhiteTexture2D = nullptr;
-        mDummyBlackTextureCubeSRV = nullptr;
-        mDummyBlackTextureCube = nullptr;
-        mDummyBlackTexture2DSRV = nullptr;
-        mDummyBlackTexture2D = nullptr;
-        mDefaultMaterial = nullptr;
-
-        mBoxMesh = nullptr;
     }
 } // namespace cube

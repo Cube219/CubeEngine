@@ -21,7 +21,7 @@ namespace cube
     class Tonemap
     {
     public:
-        Tonemap(Renderer& renderer);
+        Tonemap() = default;
         ~Tonemap() = default;
 
         void Initialize();
@@ -32,8 +32,6 @@ namespace cube
         void Execute(RGBuilder& builder, RGTextureHandle src, RGTextureHandle dst);
 
     private:
-        Renderer& mRenderer;
-
         TonemapMode mMode = TonemapMode::Linear;
         bool mUseGammaCorrect = true;
 

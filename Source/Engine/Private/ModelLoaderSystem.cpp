@@ -10,7 +10,7 @@
 #include "ModelLoader/ObjModelLoader.h"
 #include "RenderCore/Mesh.h"
 #include "RenderCore/MeshHelper.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneObject.h"
 
@@ -31,7 +31,7 @@ namespace cube
 
     void ModelLoaderSystem::Initialize()
     {
-        mSupportsHWRT = Engine::GetRenderer()->GetGAPI().GetInfo().supportsHWRT;
+        mSupportsHWRT = RenderSystem::GetGAPI().GetInfo().supportsHWRT;
 
         // Register model loaders. Order determines the model list grouping order.
         mLoaders.push_back(std::make_unique<GLTFModelLoader>());

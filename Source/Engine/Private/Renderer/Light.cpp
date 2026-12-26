@@ -3,7 +3,7 @@
 #include "imguizmo_quat/imGuIZMOquat.h"
 #include "imgui.h"
 
-#include "Engine.h"
+#include "RenderSystem.h"
 #include "RenderView.h"
 #include "Renderer.h"
 
@@ -31,7 +31,7 @@ namespace cube
 
     void DirectionalLight::OnLoopImGUIContent()
     {
-        Renderer* renderer = Engine::GetRenderer();
+        Renderer* renderer = RenderSystem::GetRenderer();
 
         ImGui::BeginDisabled(!mEnabled);
         {

@@ -4,6 +4,7 @@
 
 #include "Allocator/FrameAllocator.h"
 #include "RenderCore/RenderGraph.h"
+#include "RenderSystem.h"
 #include "Vector.h"
 
 namespace cube
@@ -21,8 +22,7 @@ namespace cube
     CUBE_REGISTER_SHADER_PARAMETER_LIST(LightShaderParameterList);
 
     LightManager::LightManager(Renderer& renderer)
-        : mRenderer(renderer)
-        , mEnvironmentMapping(renderer)
+        : mEnvironmentMapping(renderer)
     {
     }
 
@@ -32,7 +32,7 @@ namespace cube
         AddPointLight({ 0.0f, 4.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
         AddPointLight({ 0.0f, 0.0f, 4.0f }, { 0.0f, 0.0f, 1.0f });
 
-        mPointLightInfoGPUBuffer = mRenderer.GetGAPI().CreateBuffer({
+        mPointLightInfoGPUBuffer = RenderSystem::GetGAPI().CreateBuffer({
             .usage = gapi::ResourceUsage::GPUOnly,
             .bufferInfo = {
                 .type = gapi::BufferType::Structured,
@@ -167,7 +167,7 @@ namespace cube
         {
             CHECK(mNumActivePointLights <= MAX_POINT_LIGHTS);
 
-            UploadManager& uploadManager = mRenderer.GetUploadManager();
+            UploadManager& uploadManager = RenderSystem::GetUploadManager();
 
             UploadDesc uploadDesc = uploadManager.Allocate(mPointLightInfoGPUBuffer, {
                 .offset = 0,

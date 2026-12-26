@@ -12,12 +12,8 @@ namespace cube
 {
     class GraphicsPipeline;
     class MaterialManager;
-    class PipelineManager;
-    class Renderer;
     class Shader;
-    class ShaderManager;
     class TextureResource;
-    struct MeshMetadata;
 
     namespace gapi
     {
@@ -97,7 +93,6 @@ namespace cube
 
         Uint64 GetMaterialHash();
 
-        MaterialManager& mMaterialManager;
         int mMaterialSlotIndex = -1;
 
         bool mIsMaterialHashDirty = true;
@@ -132,7 +127,7 @@ namespace cube
     class MaterialManager
     {
     public:
-        MaterialManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager);
+        MaterialManager() = default;
         ~MaterialManager() = default;
 
         void Initialize();
@@ -158,10 +153,6 @@ namespace cube
 
     private:
         void ResizeMaterialInfo(Uint32 newNumSlot);
-
-        Renderer& mRenderer;
-        ShaderManager& mShaderManager;
-        PipelineManager& mPipelineManager;
 
         struct RegisteredMaterialInfo
         {

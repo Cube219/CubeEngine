@@ -8,7 +8,6 @@
 namespace cube
 {
     class ComputePipeline;
-    class Renderer;
     class RGBuilder;
     class Shader;
 
@@ -22,7 +21,7 @@ namespace cube
     class TextureViewer
     {
     public:
-        TextureViewer(Renderer& renderer);
+        TextureViewer() = default;
         ~TextureViewer() = default;
 
         void Initialize(Uint32 numGPUSync);
@@ -45,8 +44,6 @@ namespace cube
         void DrawToCanvasTextureIfNeeded(RGBuilder& builder, bool force = false);
 
         void ProcessReadbackInfo();
-
-        Renderer& mRenderer;
 
         SharedPtr<Shader> mCopyToTextureViewer2DShader;
         ComputePipelineInfo mCopyToTextureViewer2DPipelineInfo;

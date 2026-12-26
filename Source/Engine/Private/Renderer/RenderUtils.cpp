@@ -2,8 +2,8 @@
 
 #include "Allocator/FrameAllocator.h"
 #include "Engine.h"
-#include "Renderer.h"
 #include "RenderCore/RenderGraph.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -16,14 +16,10 @@ namespace cube
     };
     CUBE_REGISTER_SHADER_PARAMETER_LIST(CopyTexturePSParameterList);
 
-    RenderUtils::RenderUtils(Renderer& renderer)
-        : mRenderer(renderer)
-    {}
-
     void RenderUtils::Initialize()
     {
         platform::FilePath fullScreenVSFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("FullScreenVS.slang");
-        mFullScreenVS = mRenderer.GetShaderManager().CreateShader({
+        mFullScreenVS = RenderSystem::GetShaderManager().CreateShader({
             .shaderInfo = {
                 .type = gapi::ShaderType::Vertex,
                 .language = gapi::ShaderLanguage::Slang,
@@ -35,7 +31,7 @@ namespace cube
         CHECK(mFullScreenVS);
 
         platform::FilePath copyTexturePSFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("CopyTexturePS.slang");
-        mCopyTexturePS = mRenderer.GetShaderManager().CreateShader({
+        mCopyTexturePS = RenderSystem::GetShaderManager().CreateShader({
             .shaderInfo = {
                 .type = gapi::ShaderType::Pixel,
                 .language = gapi::ShaderLanguage::Slang,
@@ -84,7 +80,7 @@ namespace cube
         builder.BeginRenderPass(renderPassInfo);
 
         builder.ApplyRenderTargetFormatsFromCurrentRenderPass(mCopyTexturePSPipelineInfo);
-        SharedPtr<GraphicsPipeline> copyTexturePSPipeline = mRenderer.GetPipelineManager().GetOrCreateGraphicsPipeline({
+        SharedPtr<GraphicsPipeline> copyTexturePSPipeline = RenderSystem::GetPipelineManager().GetOrCreateGraphicsPipeline({
             .pipelineInfo = mCopyTexturePSPipelineInfo,
             .debugName = CUBE_T("CopyTexturePS Pipeline")
         });

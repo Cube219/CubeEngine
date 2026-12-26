@@ -9,7 +9,6 @@
 
 namespace cube
 {
-    class Renderer;
     class Scene;
 
     class Engine
@@ -34,8 +33,6 @@ namespace cube
         CUBE_ENGINE_EXPORT static void Shutdown();
 
         static bool IsDrawingImGUI() { return mDrawImGUI; }
-
-        static Renderer* GetRenderer() { return mRenderer.get(); }
 
         CUBE_ENGINE_EXPORT static const platform::FilePath& GetRootDirectoryPath() { return mRootDirectoryPath; }
         CUBE_ENGINE_EXPORT static const platform::FilePath& GetShaderDirectoryPath() { return mShaderDirectoryPath; }
@@ -64,7 +61,6 @@ namespace cube
         static EventFunction<void()> mOnClosingEventFunc;
         static EventFunction<void(Uint32, Uint32)> mOnResizeEventFunc;
 
-        static UniquePtr<Renderer> mRenderer;
         static bool mDrawImGUI;
 
         static ImGUIContext mImGUIContext;

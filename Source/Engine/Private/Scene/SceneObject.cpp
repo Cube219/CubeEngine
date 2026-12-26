@@ -1,8 +1,5 @@
 #include "SceneObject.h"
 
-#include "Engine.h"
-#include "Renderer/Renderer.h"
-
 namespace cube
 {
     SceneObject::SceneObject(StringView name, const SharedPtr<Mesh>& mesh)

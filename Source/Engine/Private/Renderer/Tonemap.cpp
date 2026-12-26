@@ -3,7 +3,9 @@
 #include "RenderCore/RenderGraph.h"
 #include "imgui.h"
 
+#include "Engine.h"
 #include "RenderCore/ShaderParameter.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -18,16 +20,11 @@ namespace cube
     };
     CUBE_REGISTER_SHADER_PARAMETER_LIST(TonemapShaderParameterList);
 
-    Tonemap::Tonemap(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
-
     void Tonemap::Initialize()
     {
         platform::FilePath tonemapFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("Tonemap.slang");
 
-        mTonemappingShader = mRenderer.GetShaderManager().CreateShader({
+        mTonemappingShader = RenderSystem::GetShaderManager().CreateShader({
             .shaderInfo = {
                 .type = gapi::ShaderType::Compute,
                 .language = gapi::ShaderLanguage::Slang,
@@ -102,7 +99,7 @@ namespace cube
         params->mode = static_cast<Uint32>(mMode);
         params->useGammaCorrect = mUseGammaCorrect;
 
-        SharedPtr<ComputePipeline> tonemappingPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+        SharedPtr<ComputePipeline> tonemappingPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
             .pipelineInfo = mTonemappingPipelineInfo,
             .debugName = CUBE_T("Tonemapping Pipeline")
         });

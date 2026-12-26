@@ -10,7 +10,7 @@
 #include "Platform/Platform.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/ResourceManager.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "UploadManager.h"
 
 namespace cube
@@ -45,7 +45,7 @@ namespace cube
         : mMeshData(meshData)
         , mMeta(meta)
     {
-        GAPI& gAPI = Engine::GetRenderer()->GetGAPI();
+        GAPI& gAPI = RenderSystem::GetGAPI();
         {
             using namespace gapi;
 
@@ -82,8 +82,8 @@ namespace cube
             };
             mIndexBuffer = std::make_shared<BufferResource>(indexBufferCreateInfo);
 
-            UploadManager& uploadManager = Engine::GetRenderer()->GetUploadManager();
-            ResourceManager& resourceManager = Engine::GetRenderer()->GetResourceManager();
+            UploadManager& uploadManager = RenderSystem::GetUploadManager();
+            ResourceManager& resourceManager = RenderSystem::GetResourceManager();
 
             UploadDesc vbUploadDesc = uploadManager.Allocate(mVertexBuffer->GetGAPIBuffer(), { .directIfPossible = true });
             void* pVertexBufferData = vbUploadDesc.pData;
@@ -124,7 +124,7 @@ namespace cube
                     builder.AddPass(CUBE_T("##Preprocess - Wait mesh upload"),
                     [vertexBuffer, indexBuffer, finishFenceValue](gapi::CommandList& commandList)
                     {
-                        UploadManager& uploadManager = Engine::GetRenderer()->GetUploadManager();
+                        UploadManager& uploadManager = RenderSystem::GetUploadManager();
                         commandList.WaitForFence(uploadManager.GetFinishFence(), finishFenceValue);
                     });
                 });
@@ -164,7 +164,7 @@ namespace cube
             };
             mBLAS = BLASResource::Create(blasCreateInfo);
 
-            ResourceManager& resourceManager = Engine::GetRenderer()->GetResourceManager();
+            ResourceManager& resourceManager = RenderSystem::GetResourceManager();
             resourceManager.QueueBLASBuild(mBLAS);
         }
     }

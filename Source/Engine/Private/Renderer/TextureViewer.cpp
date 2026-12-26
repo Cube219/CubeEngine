@@ -8,7 +8,7 @@
 #include "Platform/Platform.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/Shader.h"
-#include "Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -125,16 +125,11 @@ namespace cube
         }
     } // anonymous namespace
 
-    TextureViewer::TextureViewer(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
-
     void TextureViewer::Initialize(Uint32 numGPUSync)
     {
         platform::FilePath textureViewerShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("TextureViewer.slang");
         {
-            mCopyToTextureViewer2DShader = mRenderer.GetShaderManager().CreateShader({
+            mCopyToTextureViewer2DShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "CopyToTextureViewer2DCS"
@@ -150,7 +145,7 @@ namespace cube
         }
 
         {
-            mCopyToTextureViewerCubeShader = mRenderer.GetShaderManager().CreateShader({
+            mCopyToTextureViewerCubeShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "CopyToTextureViewerCubeCS"
@@ -166,7 +161,7 @@ namespace cube
         }
 
         {
-            mFetchInfo2DShader = mRenderer.GetShaderManager().CreateShader({
+            mFetchInfo2DShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "TextureViewerFetchInfo2DCS"
@@ -182,7 +177,7 @@ namespace cube
         }
 
         {
-            mFetchInfoCubeShader = mRenderer.GetShaderManager().CreateShader({
+            mFetchInfoCubeShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Compute,
                     .entryPoint = "TextureViewerFetchInfoCubeCS"
@@ -201,7 +196,7 @@ namespace cube
         for (Uint32 i = 0; i < mReadbackBuffers.size(); ++i)
         {
             ReadbackBuffer& readbackBuffer = mReadbackBuffers[i];
-            readbackBuffer.buffer = mRenderer.GetGAPI().CreateBuffer({
+            readbackBuffer.buffer = RenderSystem::GetGAPI().CreateBuffer({
                 .usage = gapi::ResourceUsage::GPUtoCPU,
                 .bufferInfo = {
                     .type = gapi::BufferType::Typed,
@@ -415,9 +410,9 @@ namespace cube
         CreateNewCanvasTextureIfNeeded(textureInfo);
 
         mCopiedTextureName = String_Convert<AnsiString>(texture->GetDebugName());
-        mCopiedRenderingFrame = mRenderer.GetCurrentRenderingFrame();
+        mCopiedRenderingFrame = RenderSystem::GetCurrentRenderingFrame();
 
-        mCopiedTexture = mRenderer.GetGAPI().CreateTexture({
+        mCopiedTexture = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = textureInfo,
             .debugName = CUBE_T("TextureViewer CopiedTexture")
@@ -572,7 +567,7 @@ namespace cube
             params->positionToRead = mPixel;
             params->readbackBuffer = readbackUAV;
 
-            SharedPtr<ComputePipeline> pipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> pipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mFetchInfo2DPipelineInfo,
                 .debugName = CUBE_T("TextureViewerFetchInfo2D Pipeline")
             });
@@ -597,7 +592,7 @@ namespace cube
             params->positionToRead = mPixel;
             params->readbackBuffer = readbackUAV;
 
-            SharedPtr<ComputePipeline> pipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> pipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mFetchInfoCubePipelineInfo,
                 .debugName = CUBE_T("TextureViewerFetchInfoCube Pipeline")
             });
@@ -635,7 +630,7 @@ namespace cube
         mCanvasRGBAMask = { 1, 1, 1, 1 };
         mCanvasColorRange = { 0.0f, 1.0f };
 
-        mCanvasTexture = mRenderer.GetGAPI().CreateTexture({
+        mCanvasTexture = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = {
                 .format = gapi::ElementFormat::RGBA8_UNorm,
@@ -688,7 +683,7 @@ namespace cube
             params->rgbaMask = currentRGBAMask;
             params->colorRange = Vector2(mRangeMin, mRangeMax);
 
-            SharedPtr<ComputePipeline> copyToTextureViewer2DPipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> copyToTextureViewer2DPipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mCopyToTextureViewer2DPipelineInfo,
                 .debugName = CUBE_T("CopyToTextureViewer2D Pipeline")
             });
@@ -715,7 +710,7 @@ namespace cube
             params->rgbaMask = currentRGBAMask;
             params->colorRange = Vector2(mRangeMin, mRangeMax);
 
-            SharedPtr<ComputePipeline> copyToTextureViewerCubePipeline = mRenderer.GetPipelineManager().GetOrCreateComputePipeline({
+            SharedPtr<ComputePipeline> copyToTextureViewerCubePipeline = RenderSystem::GetPipelineManager().GetOrCreateComputePipeline({
                 .pipelineInfo = mCopyToTextureViewerCubePipelineInfo,
                 .debugName = CUBE_T("CopyToTextureViewerCube Pipeline")
             });

@@ -6,7 +6,7 @@
 #include "Mesh.h"
 #include "Pipeline.h"
 #include "RenderGraph.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "Shader.h"
 #include "Texture.h"
 
@@ -17,14 +17,13 @@ namespace cube
     SharedPtr<Material> Material::Create(StringView debugName)
     {
         SharedPtr<Material> material(new Material(debugName));
-        Engine::GetRenderer()->GetMaterialManager().RegisterMaterial(material);
+        RenderSystem::GetMaterialManager().RegisterMaterial(material);
 
         return material;
     }
 
     Material::Material(StringView debugName)
-        : mMaterialManager(Engine::GetRenderer()->GetMaterialManager())
-        , mConstantBaseColor(1.0f, 0.0f, 0.80392f) // Magenta
+        : mConstantBaseColor(1.0f, 0.0f, 0.80392f) // Magenta
         , mDebugName(std::move(debugName))
     {
         static const Character* defaultChannelMappingCode =
@@ -35,7 +34,7 @@ namespace cube
 
     Material::~Material()
     {
-        mMaterialManager.UnregisterMaterial(*this);
+        RenderSystem::GetMaterialManager().UnregisterMaterial(*this);
     }
 
     void Material::SetChannelMappingCode(StringView channelMappingCode)
@@ -59,28 +58,28 @@ namespace cube
     {
         mConstantBaseColor = color;
         
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetDiffuseColor(Vector4 color)
     {
         mConstantDiffuseColor = color;
         
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetSpecularColor(Vector4 color)
     {
         mConstantSpecularColor = color;
 
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetShininess(float shininess)
     {
         mConstantShininess = shininess;
 
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetIsPBR(bool isPBR)
@@ -94,14 +93,14 @@ namespace cube
     {
         mMode = mode;
 
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetAlphaCutoff(float alphaCutoff)
     {
         mAlphaCutoff = alphaCutoff;
 
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     void Material::SetTexture(int slotIndex, SharedPtr<TextureResource> texture)
@@ -118,7 +117,7 @@ namespace cube
             mTextureSRVs[slotIndex] = nullptr;
         }
 
-        mMaterialManager.UpdateMaterialInfo(*this);
+        RenderSystem::GetMaterialManager().UpdateMaterialInfo(*this);
     }
 
     MaterialInfo Material::GenerateMaterialInfo() const
@@ -132,7 +131,7 @@ namespace cube
             .alphaCutoff = mAlphaCutoff,
         };
 
-        BindlessTexture dummyBlackTexture2D = BindlessTexture{ .id = Engine::GetRenderer()->GetDummyBlackTexture2DSRV()->GetBindlessId() };
+        BindlessTexture dummyBlackTexture2D = BindlessTexture{ .id = RenderSystem::GetDummyBlackTexture2DSRV()->GetBindlessId() };
 
         materialInfo.textureSlot0 = mTextureSRVs[0].get() ? BindlessTexture{ .id = mTextureSRVs[0]->GetBindlessId() } : dummyBlackTexture2D;
         materialInfo.textureSlot1 = mTextureSRVs[1].get() ? BindlessTexture{ .id = mTextureSRVs[1]->GetBindlessId() } : dummyBlackTexture2D;
@@ -190,13 +189,6 @@ namespace cube
         mIsMaterialHashDirty = false;
 
         return mMaterialHash;
-    }
-
-    MaterialManager::MaterialManager(Renderer& renderer, ShaderManager& shaderManager, PipelineManager& pipelineManager)
-        : mRenderer(renderer)
-        , mShaderManager(shaderManager)
-        , mPipelineManager(pipelineManager)
-    {
     }
 
     void MaterialManager::Initialize()
@@ -285,7 +277,7 @@ namespace cube
                 CUBE_LOG(Info, Material, "Material info buffer size changed ({0} -> {1}).", mMaterialInfoBufferSize, sizeof(MaterialInfo) * mRegisteredMaterialInfos.size());
             }
 
-            SharedPtr<gapi::Buffer> newMaterialInfoBuffer = mRenderer.GetGAPI().CreateBuffer(gapi::BufferCreateInfo{
+            SharedPtr<gapi::Buffer> newMaterialInfoBuffer = RenderSystem::GetGAPI().CreateBuffer(gapi::BufferCreateInfo{
                 .usage = gapi::ResourceUsage::GPUOnly,
                 .bufferInfo = gapi::BufferInfo{
                     .type = gapi::BufferType::Structured,
@@ -317,7 +309,7 @@ namespace cube
             mMaterialInfoBufferSize = sizeof(MaterialInfo) * mRegisteredMaterialInfos.size();
         }
 
-        UploadManager& uploadManager = mRenderer.GetUploadManager();
+        UploadManager& uploadManager = RenderSystem::GetUploadManager();
         RemoveDuplicates(mDirtyMaterialSlotIndices);
 
         FrameVector<UploadDesc> uploadDescs;
@@ -394,7 +386,7 @@ namespace cube
         if (!vertexShader)
         {
             platform::FilePath vertexShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("Main.slang");
-            vertexShader = mShaderManager.CreateShader({
+            vertexShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Vertex,
                     .language = gapi::ShaderLanguage::Slang,
@@ -445,7 +437,7 @@ namespace cube
             // Currently dynamic linkage is used in pixel shader only
             platform::FilePath pixelShaderFilePath = Engine::GetShaderDirectoryPath() / CUBE_T("Main.slang");
 
-            pixelShader = mShaderManager.CreateShader({
+            pixelShader = RenderSystem::GetShaderManager().CreateShader({
                 .shaderInfo = {
                     .type = gapi::ShaderType::Pixel,
                     .language = gapi::ShaderLanguage::Slang,
@@ -467,7 +459,7 @@ namespace cube
             .renderTargetFormats = stateInfo.renderTargetFormats,
             .depthStencilFormat = stateInfo.depthStencilFormat
         };
-        return mPipelineManager.GetOrCreateGraphicsPipeline({
+        return RenderSystem::GetPipelineManager().GetOrCreateGraphicsPipeline({
             .pipelineInfo = pipelineInfo,
             .debugName = Format<FrameString>(CUBE_T("MaterialPipeline ({0})"), material->GetDebugName())
         });

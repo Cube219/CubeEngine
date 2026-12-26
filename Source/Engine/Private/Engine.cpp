@@ -11,7 +11,7 @@
 #include "Platform/FileSystem.h"
 #include "Platform/Platform.h"
 #include "Platform/PlatformDebug.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 #include "Scene/Scene.h"
 #include "StatsSystem.h"
 
@@ -21,7 +21,6 @@ namespace cube
     EventFunction<void()> Engine::mOnLoopEventFunc;
     EventFunction<void(Uint32, Uint32)> Engine::mOnResizeEventFunc;
 
-    UniquePtr<Renderer> Engine::mRenderer;
     bool Engine::mDrawImGUI;
 
     ImGUIContext Engine::mImGUIContext;
@@ -121,10 +120,11 @@ namespace cube
             ImPlot::StyleColorsDark();
         }
 
-        mRenderer = std::make_unique<Renderer>();
-        CUBE_LOG(Info, Engine, "Using GAPI {}.", GAPINameToString(initInfo.gapi));
-        mRenderer->Initialize(initInfo.gapi, mImGUIContext);
-
+        RenderSystem::Initialize({
+            .gapiName = initInfo.gapi,
+            .imGUIContext = mImGUIContext,
+            .numGPUSync = 3,
+        });
         StatsSystem::Initialize();
         ModelLoaderSystem::Initialize();
         CameraSystem::Initialize();
@@ -150,8 +150,7 @@ namespace cube
         ModelLoaderSystem::Shutdown();
         StatsSystem::Shutdown();
 
-        mRenderer->Shutdown(mImGUIContext);
-        mRenderer = nullptr;
+        RenderSystem::Shutdown();
 
         if (mDrawImGUI)
         {
@@ -190,7 +189,7 @@ namespace cube
         CameraSystem::OnLoop(deltaTimeSec);
         StatsSystem::OnLoop(deltaTimeSec);
 
-        mRenderer->BeginImGUI();
+        RenderSystem::BeginImGUI();
         LoopImGUI();
 
         if (mScene)
@@ -198,7 +197,9 @@ namespace cube
             mScene->UpdateScene();
         }
 
-        mRenderer->RenderAndPresent();
+        RenderSystem::BeginFrame();
+        RenderSystem::Render();
+        RenderSystem::EndFrame();
 
         mLoopCount++;
         if (platform::Debug::IsTestMode() && mLoopCount >= 20)
@@ -253,11 +254,11 @@ namespace cube
             ImGui::PopID();
         }
 
-        if (ImGui::CollapsingHeader("Renderer", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader("Rendering", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            ImGui::PushID("Renderer");
+            ImGui::PushID("Rendering");
 
-            mRenderer->OnLoopImGUIContent();
+            RenderSystem::OnLoopImGUIContent();
 
             ImGui::PopID();
         }

@@ -4,14 +4,10 @@
 #include "Allocator/FrameAllocator.h"
 #include "GAPI_AccelerationStructure.h"
 #include "RenderCore/RenderGraph.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
-    ResourceManager::ResourceManager(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
-
     void ResourceManager::QueuePreprocessTask(PreprocessTaskFunction&& task)
     {
         mPreprocessTasks.push_back(std::move(task));
@@ -28,7 +24,7 @@ namespace cube
 
     void ResourceManager::QueueBLASBuild(SharedPtr<BLASResource> blas)
     {
-        Uint64 currentRenderingFrame = mRenderer.GetCurrentRenderingFrame();
+        Uint64 currentRenderingFrame = RenderSystem::GetCurrentRenderingFrame();
         if (currentRenderingFrame == 0 || blas->GetLastBuildRenderingFrame() < currentRenderingFrame)
         {
             mBLASesToBuild.push_back(blas);
@@ -39,7 +35,7 @@ namespace cube
     {
         if (mScratchBufferAlignment == 0)
         {
-            mScratchBufferAlignment = mRenderer.GetGAPI().GetInfo().scratchBufferAlignment;
+            mScratchBufferAlignment = RenderSystem::GetGAPI().GetInfo().scratchBufferAlignment;
         }
         Uint64 maxScratchBufferSize = 0;
 
@@ -61,7 +57,7 @@ namespace cube
                 .overrideAlignment = mScratchBufferAlignment,
             }, CUBE_T("BLAS scratch buffer"));
 
-            const Uint64 currentRenderingFrame = mRenderer.GetCurrentRenderingFrame();
+            const Uint64 currentRenderingFrame = RenderSystem::GetCurrentRenderingFrame();
 
             for (SharedPtr<BLASResource>& blas : mBLASesToBuild)
             {

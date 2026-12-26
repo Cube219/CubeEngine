@@ -9,7 +9,6 @@
 namespace cube
 {
     class GAPI;
-    class Renderer;
 
     // ===== GraphicsPipeline =====
 
@@ -109,7 +108,7 @@ namespace cube
     class PipelineManager
     {
     public:
-        PipelineManager(Renderer& renderer);
+        PipelineManager() = default;
         ~PipelineManager() = default;
 
         void Initialize();
@@ -123,8 +122,6 @@ namespace cube
         void ClearCache();
 
     private:
-        Renderer& mRenderer;
-
         HashMap<Uint64, SharedPtr<GraphicsPipeline>> mCachedGraphicsPipelines;
         HashMap<Uint64, SharedPtr<ComputePipeline>> mCachedComputePipelines;
     };

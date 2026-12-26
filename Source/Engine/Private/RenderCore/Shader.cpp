@@ -5,7 +5,7 @@
 #include "Engine.h"
 #include "Logger.h"
 #include "Platform/FileSystem.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -307,11 +307,6 @@ namespace cube
         mRecompiledGAPIShader = nullptr;
     }
 
-    ShaderManager::ShaderManager(Renderer& renderer)
-        : mRenderer(renderer)
-    {
-    }
-
     void ShaderManager::Initialize(bool useDebugMode)
     {
         mUseDebugMode = useDebugMode;
@@ -324,7 +319,7 @@ namespace cube
 
     SharedPtr<Shader> ShaderManager::CreateShader(const ShaderCreateInfo& createInfo)
     {
-        SharedPtr<Shader> shader = std::make_shared<Shader>(*this, mRenderer.GetGAPI(), createInfo);
+        SharedPtr<Shader> shader = std::make_shared<Shader>(*this, RenderSystem::GetGAPI(), createInfo);
         mCreatedShaders.insert(shader.get());
 
         return shader;
@@ -380,7 +375,7 @@ namespace cube
         {
             // Evict cached pipelines that reference any recompiled shader BEFORE applying,
             // because EvictStalePipelines reads the HasRecompiledShader flag.
-            mRenderer.GetPipelineManager().EvictStalePipelines();
+            RenderSystem::GetPipelineManager().EvictStalePipelines();
 
             CUBE_LOG(Info, Shader, "===== Succeeded recompile shaders =====");
 

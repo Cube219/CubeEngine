@@ -5,7 +5,7 @@
 
 #include "Engine.h"
 #include "Allocator/FrameAllocator.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -162,10 +162,10 @@ namespace cube
         // FrameTime / FPS / GPUTime
         mCurrentFrameTimeMS = static_cast<float>(deltaTimeSec * 1000.0f);
         mCurrentFPS = static_cast<float>(1.0 / deltaTimeSec);
-        mCurrentGPUTimeMS = Engine::GetRenderer()->GetGPUTimeMS();
+        mCurrentGPUTimeMS = RenderSystem::GetGPUTimeMS();
 
         // VRAM
-        gapi::VRAMStatus vramStatus = Engine::GetRenderer()->GetGAPI().GetVRAMUsage();
+        gapi::VRAMStatus vramStatus = RenderSystem::GetGAPI().GetVRAMUsage();
         mCurrentPhysicalVRAMMiB = static_cast<float>(static_cast<double>(vramStatus.physicalCurrentUsage) / (1024 * 1024));
         mMaximumPhysicalVRAMMiB = static_cast<float>(static_cast<double>(vramStatus.physicalMaximumUsage) / (1024 * 1024));
         mCurrentLogicalVRAMMiB = static_cast<float>(static_cast<double>(vramStatus.logicalCurrentUsage) / (1024 * 1024));
@@ -193,6 +193,6 @@ namespace cube
             mMaxFPS = std::max(mMaxFPS, sampleFPS);
         }
 
-        mTimestampRanges = Engine::GetRenderer()->GetGAPI().GetLastTimestampRangeList();
+        mTimestampRanges = RenderSystem::GetGAPI().GetLastTimestampRangeList();
     }
 } // namespace cube

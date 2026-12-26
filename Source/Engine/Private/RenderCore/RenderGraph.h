@@ -3,16 +3,34 @@
 #include "EngineHeader.h"
 
 #include "Checker.h"
-#include "Engine.h"
 #include "GAPI_CommandList.h"
 #include "RenderCore/RenderGraphTypes.h"
 #include "RenderCore/ShaderParameter.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
     class Mesh;
     class RGBuilder;
+
+    class ObjectShaderParameterList : public ShaderParameterList
+    {
+        CUBE_BEGIN_SHADER_PARAMETER_LIST(ObjectShaderParameterList)
+            CUBE_SHADER_PARAMETER(Matrix, transform)
+            CUBE_SHADER_PARAMETER(Matrix, invTransform)
+            CUBE_SHADER_PARAMETER(Matrix, invTransposedTransform)
+            CUBE_SHADER_PARAMETER(RGBufferSRVHandle, vertexBuffer)
+            CUBE_SHADER_PARAMETER(bool, useFP16)
+        CUBE_END_SHADER_PARAMETER_LIST
+    };
+
+    class SubMeshShaderParameterList : public ShaderParameterList
+    {
+        CUBE_BEGIN_SHADER_PARAMETER_LIST(SubMeshShaderParameterList)
+            CUBE_SHADER_PARAMETER(int, vertexBufferOffset)
+            CUBE_SHADER_PARAMETER(int, materialSlot)
+        CUBE_END_SHADER_PARAMETER_LIST
+    };
 
     struct RGPass
     {
@@ -54,7 +72,7 @@ namespace cube
     class RGBuilder
     {
     public:
-        RGBuilder(Renderer& renderer);
+        RGBuilder();
         ~RGBuilder();
 
         // ===== Register / create resources =====
@@ -84,7 +102,7 @@ namespace cube
             requires std::derived_from<ShaderParameterListType, ShaderParameterList>
         RGShaderParameterListHandle<ShaderParameterListType> CreateShaderParameterList()
         {
-            ShaderParameterListManager& shaderParameterListManager = Engine::GetRenderer()->GetShaderParameterListManager();
+            ShaderParameterListManager& shaderParameterListManager = RenderSystem::GetShaderParameterListManager();
             SharedPtr<ShaderParameterListType> parameterList = shaderParameterListManager.CreateShaderParameterList<ShaderParameterListType>();
             const ShaderParameterListInfo& parameterListInfo = ShaderParameterListManager::GetShaderParameterListInfo<ShaderParameterListType>();
 
@@ -416,8 +434,6 @@ namespace cube
         // ===== Others =====
     private:
         void Reset();
-
-        Renderer& mRenderer;
 
         enum class Phase
         {

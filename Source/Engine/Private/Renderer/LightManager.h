@@ -45,8 +45,6 @@ namespace cube
     private:
         void AddPointLight(const Float3& position, const Float3& intensity);
 
-        Renderer& mRenderer;
-
         DirectionalLight mDirectionalLight;
 
         static constexpr Uint32 MAX_POINT_LIGHTS = 16;

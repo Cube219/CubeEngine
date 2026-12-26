@@ -1,7 +1,6 @@
 #include "AccelerationStructure.h"
 
-#include "Engine.h"
-#include "Renderer/Renderer.h"
+#include "RenderSystem.h"
 
 namespace cube
 {
@@ -14,6 +13,6 @@ namespace cube
         : mVertexBufferToBuild(createInfo.vertexBuffer)
         , mIndexBufferToBuild(createInfo.indexBuffer)
     {
-        mGAPIBLAS = Engine::GetRenderer()->GetGAPI().CreateBLAS(createInfo);
+        mGAPIBLAS = RenderSystem::GetGAPI().CreateBLAS(createInfo);
     }
 } // namespace cube

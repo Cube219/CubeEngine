@@ -70,6 +70,8 @@ set(PRIVATE_FILES
     Private/Scene/SceneObject.h
     Private/CameraSystem.cpp
     Private/CameraSystem.h
+    Private/RenderSystem.cpp
+    Private/RenderSystem.h
     Private/StatsSystem.cpp
     Private/StatsSystem.h
     Private/Engine.cpp

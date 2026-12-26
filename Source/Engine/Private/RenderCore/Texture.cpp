@@ -7,9 +7,9 @@
 #include "Engine.h"
 #include "GAPI_CommandList.h"
 #include "GAPI_Texture.h"
-#include "Renderer/Renderer.h"
 #include "RenderCore/RenderGraph.h"
 #include "RenderCore/ResourceManager.h"
+#include "RenderSystem.h"
 #include "TextureManager.h"
 #include "UploadManager.h"
 
@@ -41,7 +41,7 @@ namespace cube
 
         mDebugName = String(createInfo.debugName);
 
-        mGAPITexture = Engine::GetRenderer()->GetGAPI().CreateTexture({
+        mGAPITexture = RenderSystem::GetGAPI().CreateTexture({
             .usage = gapi::ResourceUsage::GPUOnly,
             .textureInfo = {
                 .format = info.format,
@@ -65,7 +65,7 @@ namespace cube
         const Uint64 srcRowSize = info.width * createInfo.bytesPerElement;
         const Uint64 srcSubSize = info.width * info.height * createInfo.bytesPerElement;
 
-        UploadManager& uploadManager = Engine::GetRenderer()->GetUploadManager();
+        UploadManager& uploadManager = RenderSystem::GetUploadManager();
         UploadDesc uploadDesc = uploadManager.Allocate(mGAPITexture, { .directIfPossible = true });
         Byte* pDst = (Byte*)uploadDesc.pData;
         // Only set miplevel 0.
@@ -91,7 +91,7 @@ namespace cube
     {
         SharedPtr<TextureResource> resource(new TextureResource(createInfo));
 
-        ResourceManager& resourceManager = Engine::GetRenderer()->GetResourceManager();
+        ResourceManager& resourceManager = RenderSystem::GetResourceManager();
 
         resourceManager.QueuePreprocessTask([resource, generateMipMaps = createInfo.generateMipMaps](RGBuilder& builder)
         {
@@ -100,14 +100,14 @@ namespace cube
                 builder.AddPass(Format<String>(CUBE_T("##Preprocess - Wait {0}"), resource->mDebugName),
                 [resource](gapi::CommandList& commandList)
                 {
-                    UploadManager& uploadManager = Engine::GetRenderer()->GetUploadManager();
+                    UploadManager& uploadManager = RenderSystem::GetUploadManager();
                     commandList.WaitForFence(uploadManager.GetFinishFence(), resource->mUploadFinishFenceValue);
                 });
             }
 
             if (generateMipMaps)
             {
-                Engine::GetRenderer()->GetTextureManager().GenerateMipmaps(builder, resource->GetGAPITexture());
+                RenderSystem::GetTextureManager().GenerateMipmaps(builder, resource->GetGAPITexture());
             }
         });
 
