@@ -28,6 +28,9 @@ namespace cube
     class EnvironmentMapping
     {
     public:
+        static constexpr int IBLResourceVersion = 0;
+
+    public:
         EnvironmentMapping(Renderer& renderer);
         ~EnvironmentMapping() = default;
 
